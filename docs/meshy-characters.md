@@ -227,3 +227,9 @@ GLB нужно скачать вручную из Tripo Studio в `art/meshy_raw
 Скачать GLB со скелетом можно вручную на meshy.ai, раздел Assets → нужная модель (Rigging) → Download → GLB.
 В игру файлы кладутся в `game/public/models/characters/` (`akzhan.glb`, `maksat.glb`, `raccoon.glb`).
 У кролика корзинка висит отдельно возле ноги — поправить в Blender.
+
+## 11. Итог: герои сделаны в Blender
+
+Скачивание моделей в Tripo и Meshy на бесплатных тарифах закрыто, поэтому всех героев сделали бесплатно в Blender: `art/blender/characters.py`.
+Картинки из Tripo и Meshy использованы как образцы.
+Готовые модели лежат в `art/models/characters/*.glb`, превью — в `art/renders/characters/blender_*.png`.

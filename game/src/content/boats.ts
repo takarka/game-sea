@@ -5,7 +5,7 @@ export const BOATS: BoatDef[] = [
   {
     id: 'rowboat', name: { kk: 'Қайық', ru: 'Шлюпка' }, model: 'models/boat_rowboat.glb', scale: 1.25,
     length: 5.3, beam: 2.2, maxSpeed: 4.2, accel: 2.2, turnRate: 1.5, passengers: 1, cargo: 1, level: 1, price: 0,
-    captainSeat: [0.06, 0.12, 0, Math.PI], helperSeat: [1.25, 0.2, 0, Math.PI],
+    captainSeat: [0.06, 0.12, 0, Math.PI], helperSeat: [1.25, 0.2, 0, 0],
   },
   {
     id: 'sailboat', name: { kk: 'Желкенді қайық', ru: 'Парусная лодка' }, model: 'models/boat_sailboat.glb', scale: 1.25,
@@ -19,12 +19,12 @@ export const BOATS: BoatDef[] = [
   },
   {
     id: 'steamer', name: { kk: 'Пароход', ru: 'Пароход' }, model: 'models/boat_steamer.glb', scale: 1.25,
-    length: 13.0, beam: 4.4, maxSpeed: 7.0, accel: 1.6, turnRate: 0.7, passengers: 6, cargo: 6, level: 7, price: 40,
+    length: 13.0, beam: 4.4, maxSpeed: 7.0, accel: 1.6, turnRate: 0.7, passengers: 6, cargo: 6, level: 7, price: 40, crewStands: true,
     captainSeat: [1.55, 0.7, 0.55, 0], helperSeat: [1.55, 0.7, -0.55, 0],
   },
   {
     id: 'ship', name: { kk: 'Үлкен кеме', ru: 'Большой корабль' }, model: 'models/boat_ship.glb', scale: 1.25,
-    length: 20.0, beam: 6.0, maxSpeed: 9.0, accel: 1.2, turnRate: 0.5, passengers: 10, cargo: 10, level: 10, price: 60,
+    length: 20.0, beam: 6.0, maxSpeed: 9.0, accel: 1.2, turnRate: 0.5, passengers: 10, cargo: 10, level: 10, price: 60, crewStands: true,
     captainSeat: [-1.25, 3.07, 0.9, 0], helperSeat: [-1.25, 3.07, -0.9, 0],
   },
 ];

@@ -8,8 +8,13 @@ import { layoutPort, withPads, flattenAt, type PortLayout, type V2 } from './por
 import { makeWaterMaterial, makeSkyMaterial } from './water';
 import { waveHeight } from './waves';
 import { stepBoat, steerTo, dockAssist, forward, type BoatState, type Controls, type World } from './boat';
-import { captain, helper, residentFigure, buoy, marker } from './figures';
+import { residentFigure, buoy, marker } from './figures';
+import { loadActor, type Actor } from './characters';
+import { CREW } from '../content/crew';
 import { mulberry } from './noise';
+
+/** World scale of characters (Дәулет is ~1.2 m in the model). */
+const CREW_SCALE = 1.1;
 
 export interface Quality { waterSize: number; waterSegments: number; shadowMap: number; post: boolean; dpr: number }
 export const QUALITY: Record<'low' | 'high', Quality> = {
@@ -52,6 +57,8 @@ export class Game {
   boatId: BoatId;
   boat: BoatState;
   destination: V2 | null = null;
+  /** Camera distance multiplier (1 = default; smaller = closer). */
+  camZoom = 1;
   keys = { up: false, down: false, left: false, right: false };
   docking: PortLayout | null = null;
   dockedAt: string | null = null;
@@ -60,7 +67,8 @@ export class Game {
   private boatModel: THREE.Object3D | null = null;
   private oars: THREE.Object3D[] = [];
   private oarPhase = 0;
-  private crew: { captain: THREE.Group; helper: THREE.Group } = { captain: captain(), helper: helper() };
+  private crew: { captain: Actor; helper: Actor } | null = null;
+  private residents: { actor: Actor; island: string; phase: number }[] = [];
   private water: THREE.Mesh;
   private waterMat: THREE.ShaderMaterial;
   private sun: THREE.DirectionalLight;
@@ -139,6 +147,8 @@ export class Game {
   /** Loads GLB models (boat, port pieces). Placeholders stay until the models arrive. */
   async load(): Promise<void> {
     const base = import.meta.env.BASE_URL;
+    const [captain, helper] = await Promise.all([loadActor(base + CREW.captain), loadActor(base + CREW.helper)]);
+    this.crew = { captain, helper };
     await Promise.all([this.setBoat(this.boatId), ...this.layouts.map((l) => this.buildPort(l, base))]);
   }
 
@@ -150,11 +160,17 @@ export class Game {
     const holder = new THREE.Group();
     model.scale.setScalar(def.scale);
     holder.add(model);
-    const seat = (fig: THREE.Group, s: [number, number, number, number], scale: number) => {
-      fig.position.set(s[0], s[1], s[2]); fig.rotation.y = s[3]; fig.scale.setScalar(scale); model.add(fig);
+    // crew: world height ~1.3 m for Дәулет; sitting puts the hips just above the seat
+    const local = CREW_SCALE / def.scale;
+    const seat = (a: Actor, s: [number, number, number, number]) => {
+      const lift = def.crewStands ? 0 : (a.hipsY - 0.05) * local;
+      a.root.position.set(s[0], s[1] - lift, s[2]);
+      a.root.rotation.y = s[3];
+      a.root.scale.setScalar(local);
+      a.pose(def.crewStands ? 'Idle' : 'Sit', def.crewStands ? undefined : 'Idle', 0);
+      model.add(a.root);
     };
-    seat(this.crew.captain, def.captainSeat, 0.85 / def.scale * 1.25);
-    seat(this.crew.helper, def.helperSeat, 0.85 / def.scale * 1.25);
+    if (this.crew) { seat(this.crew.captain, def.captainSeat); seat(this.crew.helper, def.helperSeat); }
     this.oars = [];
     model.traverse((o) => { if (/^Oar_/.test(o.name)) { o.userData.base = o.rotation.clone(); this.oars.push(o); } });
     this.boatModel = holder;
@@ -176,16 +192,25 @@ export class Game {
     }));
     // islanders wait on the pier end
     const locals = RESIDENTS.filter((r) => r.home === isl.id);
-    locals.forEach((r, k) => {
-      const f = residentFigure(r);
+    await Promise.all(locals.map(async (r, k) => {
       const along = (k - (locals.length - 1) / 2) * 1.1;
+      let f: THREE.Object3D;
+      if (r.model) {
+        const a = await loadActor(base + r.model);
+        a.root.scale.setScalar(CREW_SCALE);
+        a.pose('Idle', undefined, 0);
+        this.residents.push({ actor: a, island: isl.id, phase: k * 2.3 });
+        f = a.root;
+      } else {
+        f = residentFigure(r);
+        f.scale.setScalar(0.85);
+        f.userData.bob = k * 1.7;
+        f.name = `resident:${r.id}`; // placeholders hop; real models are animated
+      }
       f.position.set(l.pierEnd.x + l.right.x * along - l.fwd.x * 1.0, 1.0, l.pierEnd.z + l.right.z * along - l.fwd.z * 1.0);
       f.rotation.y = Math.atan2(-l.fwd.z, l.fwd.x); // face the sea
-      f.scale.setScalar(0.85);
-      f.userData.bob = k * 1.7;
-      f.name = `resident:${r.id}`;
       group.add(f);
-    });
+    }));
     this.root.add(group);
   }
 
@@ -291,10 +316,27 @@ export class Game {
       const s = Math.sign(oar.position.z || 1);
       oar.rotation.set(base.x + Math.cos(this.oarPhase) * 0.08 * (moving ? 1 : 0.3), base.y + s * Math.sin(this.oarPhase) * (moving ? 0.45 : 0.08), base.z);
     }
-    const helperFig = this.crew.helper;
-    helperFig.rotation.z = Math.sin(t * 2.2) * 0.05;
-    const arm = helperFig.getObjectByName('ArmR');
-    if (arm) arm.rotation.x = this.destination ? -2.2 + Math.sin(t * 3) * 0.15 : 0.5 + Math.sin(t * 1.5) * 0.1;
+    if (this.crew) {
+      const { captain, helper } = this.crew;
+      if (def.crewStands) {
+        captain.pose('Idle');
+        helper.pose(this.destination ? 'Wave' : 'Idle');
+      } else {
+        captain.pose('Sit', moving ? 'Row' : 'Idle');
+        captain.upperSpeed(moving ? 0.82 : 1);
+        // Алем points where we sail; when moored he looks around through his binoculars
+        helper.pose('Sit', this.destination ? 'Point' : this.dockedAt ? 'Wave' : (Math.floor(t / 6) % 3 === 2 ? 'Look' : 'Idle'));
+      }
+      captain.update(dt);
+      helper.update(dt);
+    }
+    for (const r of this.residents) {
+      // islanders wave when the boat is at their pier, sometimes jump for joy
+      const here = this.dockedAt === r.island;
+      const cycle = Math.floor((t + r.phase) / 4) % 3;
+      r.actor.pose(here ? (cycle === 2 ? 'Cheer' : 'Wave') : (cycle === 1 ? 'Talk' : 'Idle'));
+      r.actor.update(dt);
+    }
 
     // --- wake
     const wantWake = Math.min(1, Math.abs(b.speed) / def.maxSpeed * 1.3);
@@ -320,7 +362,7 @@ export class Game {
     this.marker.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
 
     // --- camera follows the boat from a fixed, kid-readable angle
-    const zoom = Math.sqrt(def.length / 5.3);
+    const zoom = Math.sqrt(def.length / 5.3) * this.camZoom;
     const look = new THREE.Vector3(b.x + f.x * b.speed * 0.8, 0.8, b.z + f.z * b.speed * 0.8);
     const want = look.clone().add(new THREE.Vector3(0, 12.5 * zoom, 20 * zoom));
     const k = 1 - Math.exp(-dt * 2.5);
