@@ -211,3 +211,19 @@ stylized cartoon red crab, big friendly eyes on stalks, round claws, game-ready
 Отклонены: Дәулет вариант 1 (свисток во рту, зелёный отлив), Көбік и морж Шебер-ата (сценарий изменён).
 На текущем тарифе через MCP недоступны экспорт моделей и Smart Mesh; анимация через MCP не успела к сроку на сервере.
 GLB нужно скачать вручную из Tripo Studio в `art/meshy_raw/`, а дальше — чистка в Blender (раздел 7).
+
+## 10. Звери из Meshy AI (кролик, обезьянка, енот)
+
+Сделаны в Meshy: сначала картинка-концепт, затем 3D (meshy-t2.5 + текстура meshy-n1, T-поза). Всем трём сделан скелет (biped, Mixamo).
+Превью: `art/renders/characters/*_meshy.png`.
+
+| Герой | 3D-модель (task id) | Со скелетом (task id) |
+|---|---|---|
+| Кролик Ақжан | 01a27aa5-5aca-75b5-a544-f16c0a732283 | 01a27ab2-cac9-712b-901d-ffd1b5cf3e70 |
+| Обезьянка Мақсат | 01a27aa7-f51c-7729-bf4f-8cc133148577 | 01a27ab5-b54f-71e8-9f2e-16fdb3668324 |
+| Енот | 01a27aa9-0d1e-76ad-85ce-310c97b208eb | 01a27ab9-bc19-7600-9030-6d07a4216969 |
+
+Скачивание через API на бесплатном тарифе закрыто («Please upgrade plan to download models»).
+Скачать GLB со скелетом можно вручную на meshy.ai, раздел Assets → нужная модель (Rigging) → Download → GLB.
+В игру файлы кладутся в `game/public/models/characters/` (`akzhan.glb`, `maksat.glb`, `raccoon.glb`).
+У кролика корзинка висит отдельно возле ноги — поправить в Blender.
