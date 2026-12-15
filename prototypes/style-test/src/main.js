@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -8,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PRESETS } from './presets.js';
 import { buildTerrain, buildDepthTexture, buildTrees, buildRocks, ISLANDS } from './world.js';
 import { buildWater, buildSky } from './water.js';
-import { buildPort, buildLighthouse, buildBoat, buildSeal, buildBuoy, buildGulls, buildFireflies } from './props.js';
+import { buildPort, buildLighthouse, buildBoat, buildCaptain, buildSeal, buildBuoy, buildGulls, buildFireflies } from './props.js';
 import { waveHeight } from './waves.js';
 import { mulberry } from './noise.js';
 
@@ -43,7 +44,26 @@ scene.add(port.group);
 const lh = buildLighthouse(P.night); scene.add(lh.group);
 const sky = buildSky(P); scene.add(sky);
 const water = buildWater(buildDepthTexture(), P); scene.add(water);
-const boat = buildBoat(P.night); scene.add(boat);
+const boatKind = q.get('boat') ?? 'fishing';
+let boat;
+let lanternLocal = new THREE.Vector3(0.9, 0, 0);
+if (boatKind === 'rowboat') {
+  // Model built in Blender (art/blender/boat_rowboat.py), exported as GLB.
+  const gltf = await new GLTFLoader().loadAsync('./models/boat_rowboat.glb');
+  const model = gltf.scene;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    if (o.material.name === 'lantern_glass') o.material.emissiveIntensity = P.night ? 3 : 0.15;
+  });
+  const cap = buildCaptain(); cap.position.set(0.06, 0.12, 0); cap.rotation.y = Math.PI; cap.scale.setScalar(0.85);
+  model.add(cap);
+  lanternLocal = new THREE.Vector3(-1.39, 0, 0);
+  if (P.night) { const pl = new THREE.PointLight('#ffbf5e', 6, 8, 1.6); pl.position.set(-1.39, 1.1, 0); model.add(pl); }
+  boat = new THREE.Group(); model.scale.setScalar(1.25); boat.add(model);
+  lanternLocal.multiplyScalar(1.25);
+} else boat = buildBoat(P.night);
+scene.add(boat);
 const seal = buildSeal(); scene.add(seal);
 const gulls = buildGulls(); if (!P.night) scene.add(gulls);
 if (P.night) scene.add(buildFireflies());
@@ -110,11 +130,11 @@ water.material.uniforms.uSunDir.value.copy(sunDir);
 sky.material.uniforms.uSunDir.value.copy(sunDir);
 water.material.uniforms.uBoatPos.value.set(boatPos.x, boatPos.z);
 water.material.uniforms.uBoatDir.value.set(boatFwd.x, boatFwd.z);
-const sealPos = boatPos.clone().addScaledVector(port.side, 2.6).addScaledVector(boatFwd, 1.6);
+const sealPos = boatPos.clone().addScaledVector(port.side, boatKind === 'rowboat' ? 3.6 : 2.6).addScaledVector(boatFwd, 1.6);
 water.material.uniforms.uSealPos.value.set(sealPos.x, sealPos.z);
 if (P.night) {
   const L = [...port.lights, lh.light];
-  const bl = boatPos.clone().addScaledVector(boatFwd, 0.9);
+  const bl = boatPos.clone().addScaledVector(boatFwd, lanternLocal.x);
   L.push(new THREE.Vector3(bl.x, bl.z, 1.2));
   L.slice(0, 12).forEach((v, i) => water.material.uniforms.uLights.value[i].copy(v));
   water.material.uniforms.uLightCount.value = Math.min(12, L.length);
