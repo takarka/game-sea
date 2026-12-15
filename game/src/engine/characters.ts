@@ -11,8 +11,9 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
  * e.g. sitting in the boat and rowing: pose('Sit', 'Row').
  */
 
-const LOWER = /^(Left|Right)(UpLeg|Leg|Foot)\./;
-const ROOT_MOVE = /^Hips\.position/;
+// bone names may carry a prefix (e.g. Mixamo's "mixamorig:Hips" becomes "mixamorigHips")
+const LOWER = /(Left|Right)(UpLeg|Leg|Foot)\./;
+const ROOT_MOVE = /Hips\.position/;
 
 interface Template { scene: THREE.Object3D; clips: THREE.AnimationClip[]; hipsY: number; height: number }
 
@@ -23,7 +24,8 @@ function template(url: string): Promise<Template> {
   if (!cache.has(url)) {
     cache.set(url, loader.loadAsync(url).then((g) => {
       g.scene.updateMatrixWorld(true);
-      const hips = g.scene.getObjectByName('Hips');
+      let hips: THREE.Object3D | undefined;
+      g.scene.traverse((o) => { if (!hips && /Hips$/.test(o.name)) hips = o; });
       const hipsY = hips ? hips.getWorldPosition(new THREE.Vector3()).y : 0.35;
       const height = new THREE.Box3().setFromObject(g.scene).max.y;
       return { scene: g.scene, clips: g.animations, hipsY, height };

@@ -897,6 +897,26 @@ def render_all(ids):
         C.render_view(os.path.join(RENDERS, 'blender_row_point.png'), (0, -1.55 * w - 0.6, 1.0), (0, 0, 0.55), lens=50)
 
 
+def render_portraits(ids):
+    """Head-and-shoulders portraits with a transparent background for the task cards (game/public/portraits)."""
+    out = os.path.join(ROOT, '..', 'game', 'public', 'portraits')
+    os.makedirs(out, exist_ok=True)
+    for cid in ids:
+        reset()
+        ch = make(cid)
+        C.studio(water=False)
+        sc = bpy.context.scene
+        sc.cycles.samples = 32
+        sc.render.film_transparent = True
+        sc.render.resolution_x = sc.render.resolution_y = 320
+        ch.rig.animation_data.action = ch.acts['Idle']
+        sc.frame_set(1)
+        head = ch.rig.data.bones['Head'].head_local
+        up, dist = {'akzhan': (0.27, 1.95), 'maksat': (0.15, 1.45), 'raccoon': (0.15, 1.5)}.get(cid, (0.2, 1.9))
+        tgt = Vector((0, 0, head.z + up))
+        C.render_view(os.path.join(out, cid + '.png'), (0.32 * dist / 1.9, -dist, tgt.z + 0.08), tuple(tgt), lens=70)
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     ids = list(CAST)
@@ -908,6 +928,8 @@ def main():
             export(make(cid))
     if '--render' in argv:
         render_all(ids)
+    if '--portraits' in argv:
+        render_portraits(ids)
 
 
 if __name__ == '__main__':

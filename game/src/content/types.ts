@@ -45,6 +45,10 @@ export interface BoatDef {
   /** Captain level that unlocks the boat. */
   level: number;
   price: number;      // shells
+  /** Where passengers sit, model space [x, y, z, yaw]; one per passenger place. */
+  passengerSeats?: [number, number, number, number][];
+  /** Where parcels stand, model space [x, y, z]. */
+  cargoSpots?: [number, number, number][];
   /** Crew stands (at a wheel) instead of sitting. */
   crewStands?: boolean;
   /** Seats in model space (metres, before scale): [x, y, z, yaw]. yaw 0 = facing the bow (+X). */

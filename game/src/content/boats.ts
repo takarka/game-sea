@@ -6,6 +6,7 @@ export const BOATS: BoatDef[] = [
     id: 'rowboat', name: { kk: 'Қайық', ru: 'Шлюпка' }, model: 'models/boat_rowboat.glb', scale: 1.25,
     length: 5.3, beam: 2.2, maxSpeed: 4.2, accel: 2.2, turnRate: 1.5, passengers: 1, cargo: 1, level: 1, price: 0,
     captainSeat: [0.06, 0.12, 0, Math.PI], helperSeat: [1.25, 0.2, 0, 0],
+    passengerSeats: [[-1.2, 0.16, 0, 0]], cargoSpots: [[-0.62, 0.1, 0.32], [-0.62, 0.1, -0.32]],
   },
   {
     id: 'sailboat', name: { kk: 'Желкенді қайық', ru: 'Парусная лодка' }, model: 'models/boat_sailboat.glb', scale: 1.25,

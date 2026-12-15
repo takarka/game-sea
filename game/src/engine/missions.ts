@@ -59,6 +59,13 @@ export function applyEvent(def: MissionDef, run: MissionRun, ev: GameEvent): { r
   return { run: cur, advanced };
 }
 
+/** Like applyEvent, and also tells which steps were just completed (for messages and effects). */
+export function progress(def: MissionDef, run: MissionRun, ev: GameEvent): { run: MissionRun; done: MissionStep[]; collectedNow: boolean } {
+  const { run: next, advanced } = applyEvent(def, run, ev);
+  const collectedNow = ev.type === 'collected' && (advanced > 0 || next.collected !== run.collected);
+  return { run: next, done: def.steps.slice(run.step, run.step + advanced), collectedNow };
+}
+
 /** Where the boat should go next (for the glowing path hint). */
 export function currentTarget(def: MissionDef, run: MissionRun): { island?: string; area?: { x: number; z: number; r: number } } | null {
   if (run.finished) return null;

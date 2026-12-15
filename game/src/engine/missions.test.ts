@@ -34,3 +34,28 @@ describe('mission engine', () => {
     expect(run.finished).toBe(true);
   });
 });
+
+describe('progress', () => {
+  it('reports the steps done at one docking', async () => {
+    const { progress, startMission } = await import('./missions');
+    const { mission } = await import('../content');
+    const def = mission('lagoon_granny_visit');
+    let r = startMission(def);
+    const a = progress(def, r, { type: 'docked', island: 'carrot' });
+    expect(a.done.map((s) => s.type)).toEqual(['board_passenger']);
+    r = a.run;
+    const b = progress(def, r, { type: 'docked', island: 'banana' });
+    expect(b.done.map((s) => s.type)).toEqual(['drop_passenger']);
+    expect(b.run.finished).toBe(true);
+  });
+  it('counts pickups', async () => {
+    const { progress, startMission } = await import('./missions');
+    const { mission } = await import('../content');
+    const def = mission('lagoon_clean_sea');
+    let r = startMission(def);
+    for (let i = 0; i < 4; i++) { const p = progress(def, r, { type: 'collected', item: 'trash' }); expect(p.collectedNow).toBe(true); r = p.run; }
+    expect(r.collected).toBe(4);
+    const last = progress(def, r, { type: 'collected', item: 'trash' });
+    expect(last.run.finished).toBe(true);
+  });
+});

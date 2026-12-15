@@ -11,6 +11,8 @@ import { stepBoat, steerTo, dockAssist, forward, type BoatState, type Controls, 
 import { residentFigure, buoy, marker } from './figures';
 import { loadActor, type Actor } from './characters';
 import { CREW } from '../content/crew';
+import { MissionView } from './missionView';
+import type { MissionRun } from './missions';
 import { mulberry } from './noise';
 
 /** World scale of characters (Дәулет is ~1.2 m in the model). */
@@ -25,6 +27,8 @@ export const QUALITY: Record<'low' | 'high', Quality> = {
 export interface GameCallbacks {
   onDock?: (island: string) => void;
   onLeave?: (island: string) => void;
+  /** The boat picked up a floating item (litter, a lost ball…). */
+  onCollect?: (item: string) => void;
 }
 
 const loader = new GLTFLoader();
@@ -68,7 +72,8 @@ export class Game {
   private oars: THREE.Object3D[] = [];
   private oarPhase = 0;
   private crew: { captain: Actor; helper: Actor } | null = null;
-  private residents: { actor: Actor; island: string; phase: number }[] = [];
+  private residents: { id: string; actor: Actor; island: string; phase: number }[] = [];
+  readonly missionView: MissionView;
   private water: THREE.Mesh;
   private waterMat: THREE.ShaderMaterial;
   private sun: THREE.DirectionalLight;
@@ -131,6 +136,9 @@ export class Game {
     this.root.add(this.boatObj);
     this.marker.visible = false;
     this.root.add(this.marker);
+    this.missionView = new MissionView(this.layouts, this.ground, import.meta.env.BASE_URL);
+    this.missionView.onCollect = (item) => this.callbacks.onCollect?.(item);
+    this.root.add(this.missionView.group);
 
     // buoys mark the way out of each port
     for (const l of this.layouts) {
@@ -173,6 +181,7 @@ export class Game {
     if (this.crew) { seat(this.crew.captain, def.captainSeat); seat(this.crew.helper, def.helperSeat); }
     this.oars = [];
     model.traverse((o) => { if (/^Oar_/.test(o.name)) { o.userData.base = o.rotation.clone(); this.oars.push(o); } });
+    this.missionView.attach(model, def);
     this.boatModel = holder;
     this.boatObj.add(holder);
     this.boatId = id;
@@ -199,7 +208,7 @@ export class Game {
         const a = await loadActor(base + r.model);
         a.root.scale.setScalar(CREW_SCALE);
         a.pose('Idle', undefined, 0);
-        this.residents.push({ actor: a, island: isl.id, phase: k * 2.3 });
+        this.residents.push({ id: r.id, actor: a, island: isl.id, phase: k * 2.3 });
         f = a.root;
       } else {
         f = residentFigure(r);
@@ -247,6 +256,13 @@ export class Game {
     this.destination = { x, z };
     this.marker.position.set(x, 0.15, z);
     this.marker.visible = true;
+  }
+
+  /** Show the state of the active mission (call after loading and whenever it changes). */
+  syncMission(run: MissionRun | null) {
+    this.missionView.sync(run, this.dockedAt);
+    const aboard = new Set(run?.aboard ?? []);
+    for (const r of this.residents) r.actor.root.visible = !aboard.has(r.id);
   }
 
   private controls(): Controls {
@@ -337,6 +353,8 @@ export class Game {
       r.actor.pose(here ? (cycle === 2 ? 'Cheer' : 'Wave') : (cycle === 1 ? 'Talk' : 'Idle'));
       r.actor.update(dt);
     }
+
+    this.missionView.update(dt, t, b);
 
     // --- wake
     const wantWake = Math.min(1, Math.abs(b.speed) / def.maxSpeed * 1.3);

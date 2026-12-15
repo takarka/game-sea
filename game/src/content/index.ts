@@ -22,3 +22,17 @@ export const island = (id: string): IslandDef => islandMap.get(id)!;
 export const resident = (id: string): ResidentDef => residentMap.get(id)!;
 export const mission = (id: string): MissionDef => missionMap.get(id)!;
 export const portIslands = (): IslandDef[] => ISLANDS.filter((i) => i.port);
+
+/** Captain level for a number of stars (GDD §8). */
+export const levelFor = (stars: number): number => LEVELS.filter((l) => stars >= l.stars).reduce((m, l) => Math.max(m, l.level), 1);
+
+/** Task cards on the board of a port: right zone and level, not done yet (unless repeatable). */
+export const missionsAt = (islandId: string, level: number, completed: Record<string, number>): MissionDef[] =>
+  MISSIONS.filter((m) => m.board === islandId && m.minLevel <= level && (m.repeatable || !completed[m.id]));
+
+/** Portrait picture of a resident or crew member: public/portraits/<model name>.png. */
+export const portraitOf = (id: string): string | null => {
+  if (id === 'daulet' || id === 'alem') return `portraits/${id}.png`;
+  const m = residentMap.get(id)?.model;
+  return m ? `portraits/${m.split('/').pop()!.replace('.glb', '.png')}` : null;
+};

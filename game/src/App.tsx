@@ -21,12 +21,18 @@ export default function App() {
   const game = useMemo(() => new Game('lagoon', boat, quality, {
     onDock: (id) => useGame.getState().setDocked(id),
     onLeave: () => useGame.getState().setDocked(null),
+    onCollect: (item) => useGame.getState().event({ type: 'collected', item }),
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     game.load().then(() => { useGame.getState().setDocked(game.dockedAt); useGame.getState().setLoaded(); (window as unknown as { __ready: boolean }).__ready = true; });
     (window as unknown as { game: Game }).game = game;
   }, [game]);
+
+  // the world shows the active mission: beacon, litter, parcels and passengers in the boat
+  const active = useGame((s) => s.active);
+  const docked = useGame((s) => s.dockedAt);
+  useEffect(() => { if (loaded) game.syncMission(active); }, [game, loaded, active, docked]);
 
   useEffect(() => {
     const id = setInterval(() => { if (game.wantsToMove) { setSailed(true); clearInterval(id); } }, 300);

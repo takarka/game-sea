@@ -23,3 +23,77 @@ canvas { display: block; }
 .loading .boat-icon { animation-name: bob2; }
 @keyframes bob2 { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
 @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* ---------- missions */
+.pic { width: 46px; height: 46px; flex: none; }
+.portrait { object-fit: cover; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #e6f6ff, #9fd6f2); border: 3px solid var(--navy); }
+.icon-s { width: 24px; height: 24px; vertical-align: middle; }
+.card-pics { display: flex; align-items: center; gap: 4px; }
+.reward { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 900; font-size: 22px; }
+.reward span { display: inline-flex; align-items: center; gap: 3px; }
+.task-board { display: flex; gap: 12px; pointer-events: auto; }
+.task-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--cream); border: 3px solid var(--navy) !important; border-radius: 22px; padding: 30px 12px 8px; box-shadow: 0 5px 0 rgba(35,48,77,.3); animation: wiggle 2.4s ease-in-out infinite; }
+.task-card:nth-child(2) { animation-delay: .4s; } .task-card:nth-child(3) { animation-delay: .8s; }
+.task-card:active { transform: translateY(3px); }
+.task-card .giver { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 56px; height: 56px; }
+@keyframes wiggle { 0%, 86%, 100% { rotate: 0deg; } 90% { rotate: -3deg; } 95% { rotate: 3deg; } }
+
+.mission-chip { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: var(--cream); border: 3px solid var(--navy) !important; border-radius: 999px; padding: 4px 16px 4px 4px; box-shadow: 0 4px 0 rgba(35,48,77,.25); }
+.mission-chip .pic { width: 36px; height: 36px; }
+.chip-giver { width: 46px !important; height: 46px !important; }
+.chip-count { font-size: 24px; font-weight: 900; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--navy); background: #fff; }
+.dots i.on { background: var(--sun); }
+
+.bubble { position: relative; background: #fff; border: 3px solid var(--navy); border-radius: 20px; padding: 10px 16px; font-size: 22px; font-weight: 800; line-height: 1.25; }
+.bubble b { display: block; font-size: 18px; color: var(--coral); }
+.bubble p { margin: 2px 0 0; }
+
+.note { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 84px; display: flex; align-items: center; gap: 8px; max-width: min(460px, 70vw); animation: slidein .35s cubic-bezier(.3,1.5,.5,1); }
+.note-face { width: 64px; height: 64px; flex: none; }
+@keyframes slidein { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.modal { position: fixed; inset: 0; background: rgba(20,40,70,.45); display: flex; align-items: center; justify-content: center; pointer-events: auto; padding: 12px; z-index: 10; }
+.offer { background: var(--cream); border: 4px solid var(--navy); border-radius: 28px; padding: 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 600px; width: 100%; box-shadow: 0 8px 0 rgba(35,48,77,.3); animation: popc .35s cubic-bezier(.3,1.6,.5,1); }
+.offer h2 { margin: 0; font-size: 34px; color: var(--coral); }
+.offer-who { display: flex; align-items: center; gap: 14px; }
+.giver-big { width: 130px; height: 130px; flex: none; }
+.offer .pic { width: 58px; height: 58px; }
+.offer-buttons { display: flex; gap: 14px; align-items: center; }
+.big.yes { background: #6fd26b; }
+.big.no { background: #e9e4da; font-size: 22px; }
+.small-btn { background: none; color: var(--navy); font-weight: 800; font-size: 18px; text-decoration: underline; opacity: .75; }
+@keyframes popc { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.big-reward { font-size: 34px; }
+.big-reward .icon { width: 48px; height: 48px; }
+.fly { animation: fly .8s cubic-bezier(.3,1.6,.5,1) both .2s; }
+@keyframes fly { from { transform: translateY(40px) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.level-up { background: var(--sun); border: 3px solid var(--navy); border-radius: 16px; padding: 6px 16px; font-size: 24px; font-weight: 900; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall 2.6s linear infinite; }
+@keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+/* small landscape phones */
+@media (max-height: 460px) {
+  .port-name { font-size: 20px; padding: 6px 16px; }
+  .port-card { gap: 6px; }
+  .pic { width: 36px; height: 36px; }
+  .task-card { padding: 24px 8px 6px; border-radius: 18px; }
+  .task-card .giver { width: 46px; height: 46px; top: -24px; }
+  .reward { font-size: 18px; }
+  .big { font-size: 22px; padding: 8px 22px; }
+  .offer { padding: 10px 16px; gap: 6px; max-width: 640px; }
+  .offer h2 { font-size: 26px; }
+  .giver-big { width: 92px; height: 92px; }
+  .offer .pic { width: 42px; height: 42px; }
+  .bubble { font-size: 18px; padding: 6px 12px; }
+  .big-reward { font-size: 26px; }
+  .note { top: 66px; }
+  .note-face { width: 50px; height: 50px; }
+}
+/* .hud button resets the font; big buttons keep their size */
+.hud button.big { font-size: 28px; }
+.hud button.big.no { font-size: 22px; }
+.hud button.small-btn { font-size: 18px; }
+@media (max-height: 460px) { .hud button.big { font-size: 22px; } .hud button.big.no { font-size: 18px; } }
