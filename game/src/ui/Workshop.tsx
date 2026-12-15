@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { playVoice, stopVoice } from '../audio/voice';
 import { BOATS, levelFor } from '../content';
 import type { BoatDef, Phrase } from '../content/types';
 import { WORKSHOP_PHRASES } from '../content/workshop';
@@ -20,6 +21,11 @@ export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
   const [pick, setPick] = useState<BoatDef['id']>(boat);
   const [say, setSay] = useState<Phrase>(WORKSHOP_PHRASES.welcome);
   useEffect(() => { if (workshop) { setPick(boat); setSay(WORKSHOP_PHRASES.welcome); } }, [workshop]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!workshop) return;
+    playVoice(say.id, lang);
+    return stopVoice;
+  }, [workshop, say.id, lang]);
   if (!workshop) return null;
 
   const level = levelFor(stars);
@@ -50,7 +56,13 @@ export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
       <div className="workshop" onClick={(e) => e.stopPropagation()}>
         <div className="ws-head">
           <Portrait id="sheber" className="giver-big" />
-          <div className="bubble"><b>{t('workshop')}</b><p>{tx(say, lang)}</p></div>
+          <div className="bubble">
+            <div className="bubble-head">
+              <b>{t('workshop')}</b>
+              <button className="voice-btn" onClick={() => playVoice(say.id, lang)} aria-label={t('replayVoice')}>🔊</button>
+            </div>
+            <p>{tx(say, lang)}</p>
+          </div>
           <button className="small-btn ws-close" onClick={() => openWorkshop(false)} aria-label={t('close')}>✖</button>
         </div>
         <div className="boat-list">
