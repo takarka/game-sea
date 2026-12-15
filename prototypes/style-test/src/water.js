@@ -16,7 +16,7 @@ export function buildWater(depthTex, P) {
     uFoam: { value: new THREE.Color(P.foam) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uSunColor: { value: new THREE.Color(P.sunColor) }, uSkyHorizon: { value: new THREE.Color(P.skyHorizon) },
     uFogColor: { value: new THREE.Color(P.fog) }, uFogNear: { value: P.fogNear }, uFogFar: { value: P.fogFar },
-    uBoatPos: { value: new THREE.Vector2() }, uBoatDir: { value: new THREE.Vector2(1, 0) },
+    uBoatPos: { value: new THREE.Vector2() }, uHull: { value: new THREE.Vector2(2.65, 1.12) }, uBoatDir: { value: new THREE.Vector2(1, 0) },
     uSealPos: { value: new THREE.Vector2(999, 999) },
     uLights: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, uLightCount: { value: 0 },
     uLightColor: { value: new THREE.Color('#ffb35c') }, uNight: { value: P.night ? 1 : 0 },
@@ -44,7 +44,7 @@ ${wavesGLSL()}
       uniform float uTime, uExtent, uFogNear, uFogFar, uNight;
       uniform sampler2D uDepthTex;
       uniform vec3 uDeep, uShallow, uFoam, uSunDir, uSunColor, uSkyHorizon, uFogColor, uLightColor;
-      uniform vec2 uBoatPos, uBoatDir, uSealPos;
+      uniform vec2 uBoatPos, uBoatDir, uSealPos, uHull;
       uniform vec3 uLights[12]; uniform int uLightCount;
       varying vec3 vWorld; varying vec3 vNormal; varying float vCrest;
       ${NOISE}
@@ -76,11 +76,11 @@ ${wavesGLSL()}
         vec2 rel = vWorld.xz - uBoatPos;
         float u = -dot(rel, uBoatDir);
         float v = dot(rel, vec2(-uBoatDir.y, uBoatDir.x));
-        float spread = 0.3 * max(u, 0.0) + 0.95;
+        float spread = 0.3 * max(u, 0.0) + uHull.y * 0.85;
         float arms = (1.0 - smoothstep(0.0, 0.28 + u * 0.025, abs(abs(v) - spread))) * step(0.0, u) * (1.0 - smoothstep(2.0, 15.0, u));
         float turb = (1.0 - smoothstep(0.0, 0.7 + u * 0.06, abs(v))) * step(0.0, u) * (1.0 - smoothstep(0.0, 11.0, u));
         turb *= smoothstep(0.35, 0.6, vnoise(vWorld.xz * 2.2 + uTime));
-        float ring = 1.0 - smoothstep(0.0, 0.16, abs(length(vec2(u / 2.65, v / 1.12)) - 1.0));
+        float ring = 1.0 - smoothstep(0.0, 0.16, abs(length(vec2(u / uHull.x, v / uHull.y)) - 1.0));
         float wake = max(max(arms, turb), ring);
         wake *= smoothstep(0.25, 0.5, vnoise(vWorld.xz * 2.6 - uTime * 0.6) + 0.22);
         float seal = 1.0 - smoothstep(0.0, 0.18, abs(length(vWorld.xz - uSealPos) - 1.0));

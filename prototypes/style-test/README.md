@@ -5,6 +5,7 @@
 - Вода: волны Герстнера (одна формула для шейдера и плавучести), глубина из карты дна, пена у берега, след лодки.
 - Свет: солнце с тенями, небо-градиент, туман, bloom и цветокоррекция.
 - Три времени суток: `?preset=morning|sunset|night`, два кадра: `?shot=wide|close`.
+- Лодки из Blender: `?boat=rowboat|sailboat|motorboat|steamer|ship` (модели в `public/models`, исходники в `art/blender`).
 
 ```bash
 npm install

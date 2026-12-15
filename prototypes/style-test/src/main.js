@@ -33,7 +33,8 @@ const camera = new THREE.PerspectiveCamera(shot === 'close' ? 38 : 36, W / H, 0.
 
 // --- world
 const port = buildPort(P.night, new THREE.Vector3(0, 0, 8));
-const boatPos = port.pierEnd.clone().addScaledVector(port.fwd, 7.5).addScaledVector(port.side, 2.2);
+const boatSize = { rowboat: 1, sailboat: 1.3, motorboat: 1.5, steamer: 2.5, ship: 3.8 }[q.get('boat')] ?? 1.2;
+const boatPos = port.pierEnd.clone().addScaledVector(port.fwd, 4 + 3.5 * boatSize).addScaledVector(port.side, 2.2 * boatSize);
 const boatFwd = port.fwd.clone().negate().addScaledVector(port.side, -0.18).normalize();
 const avoid = [{ x: port.shore.x, z: port.shore.z, r: 13 }, { x: ISLANDS[1].x, z: ISLANDS[1].z, r: 3.5 }];
 
@@ -47,21 +48,31 @@ const water = buildWater(buildDepthTexture(), P); scene.add(water);
 const boatKind = q.get('boat') ?? 'fishing';
 let boat;
 let lanternLocal = new THREE.Vector3(0.9, 0, 0);
-if (boatKind === 'rowboat') {
-  // Model built in Blender (art/blender/boat_rowboat.py), exported as GLB.
-  const gltf = await new GLTFLoader().loadAsync('./models/boat_rowboat.glb');
+// Boats built in Blender (art/blender/*.py), exported as GLB.
+// cap: where Dәulet stands (model space, y-up), lantern: stern light x, size: rough length for framing.
+const BOATS = {
+  rowboat: { file: 'boat_rowboat', cap: [0.06, 0.12, 0, Math.PI], lantern: -1.39, size: 1 },
+  sailboat: { file: 'boat_sailboat', cap: [-1.25, 0.5, 0, 0], lantern: 0.67, size: 1.3 },
+  motorboat: { file: 'boat_motorboat', cap: [-0.6, 0.5, -0.22, 0], lantern: -2.4, size: 1.5 },
+  steamer: { file: 'boat_steamer', cap: [1.55, 0.7, 0.55, 0], lantern: 1.0, size: 2.5 },
+  ship: { file: 'boat_ship', cap: [-1.25, 3.07, 0.9, 0], lantern: -2.2, size: 3.8 },
+};
+const B = BOATS[boatKind];
+if (B) {
+  const gltf = await new GLTFLoader().loadAsync(`./models/${B.file}.glb`);
   const model = gltf.scene;
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true;
-    if (o.material.name === 'lantern_glass') o.material.emissiveIntensity = P.night ? 3 : 0.15;
+    const n = o.material.name;
+    if (n === 'lantern_glass') o.material.emissiveIntensity = P.night ? 3 : 0.15;
+    if (n === 'window_glow') { o.material.emissive.set('#ffbf5e'); o.material.emissiveIntensity = P.night ? 2.5 : 0; if (!P.night) o.material.color.set('#3d6f96'); }
   });
-  const cap = buildCaptain(); cap.position.set(0.06, 0.12, 0); cap.rotation.y = Math.PI; cap.scale.setScalar(0.85);
+  const cap = buildCaptain(); cap.position.set(B.cap[0], B.cap[1], B.cap[2]); cap.rotation.y = B.cap[3]; cap.scale.setScalar(0.85);
   model.add(cap);
-  lanternLocal = new THREE.Vector3(-1.39, 0, 0);
-  if (P.night) { const pl = new THREE.PointLight('#ffbf5e', 6, 8, 1.6); pl.position.set(-1.39, 1.1, 0); model.add(pl); }
+  if (P.night) { const pl = new THREE.PointLight('#ffbf5e', 6 * B.size, 8 * B.size, 1.6); pl.position.set(B.lantern, 1.1 * B.size, 0); model.add(pl); }
   boat = new THREE.Group(); model.scale.setScalar(1.25); boat.add(model);
-  lanternLocal.multiplyScalar(1.25);
+  lanternLocal = new THREE.Vector3(B.lantern * 1.25, 0, 0);
 } else boat = buildBoat(P.night);
 scene.add(boat);
 const seal = buildSeal(); scene.add(seal);
@@ -113,7 +124,8 @@ const up = new THREE.Vector3(0, 1, 0);
 let target;
 if (shot === 'close') {
   target = boatPos.clone().addScaledVector(boatFwd, 1.5).add(new THREE.Vector3(0, 1.0, 0));
-  camera.position.copy(boatPos).addScaledVector(port.fwd, 7.5).addScaledVector(port.side, 6.5).addScaledVector(up, 4.8);
+  camera.position.copy(boatPos).addScaledVector(port.fwd, 7.5 * boatSize).addScaledVector(port.side, 6.5 * boatSize).addScaledVector(up, 4.8 * boatSize);
+  target.y += 0.6 * (boatSize - 1);
 } else {
   target = boatPos.clone().lerp(port.shore, 0.4);
   camera.position.copy(target).addScaledVector(port.fwd, 34).addScaledVector(port.side, 9).addScaledVector(up, 15);
@@ -130,7 +142,8 @@ water.material.uniforms.uSunDir.value.copy(sunDir);
 sky.material.uniforms.uSunDir.value.copy(sunDir);
 water.material.uniforms.uBoatPos.value.set(boatPos.x, boatPos.z);
 water.material.uniforms.uBoatDir.value.set(boatFwd.x, boatFwd.z);
-const sealPos = boatPos.clone().addScaledVector(port.side, boatKind === 'rowboat' ? 3.6 : 2.6).addScaledVector(boatFwd, 1.6);
+water.material.uniforms.uHull.value.set(2.65 * boatSize, 1.12 * boatSize);
+const sealPos = boatPos.clone().addScaledVector(port.side, 1.4 + 2.2 * boatSize).addScaledVector(boatFwd, 1.6);
 water.material.uniforms.uSealPos.value.set(sealPos.x, sealPos.z);
 if (P.night) {
   const L = [...port.lights, lh.light];
@@ -173,7 +186,7 @@ function floatOn(obj, p, t, yaw, size = 1, sink = 0) {
 const boatYaw = Math.atan2(-boatFwd.z, boatFwd.x);
 function update(t) {
   water.material.uniforms.uTime.value = t;
-  floatOn(boat, boatPos, t, boatYaw, 2.0, -0.05);
+  floatOn(boat, boatPos, t, boatYaw, 2.0 * boatSize, -0.05);
   floatOn(seal, sealPos, t, boatYaw + Math.PI - 0.7, 0.6, 0.12);
   buoys.forEach((b, i) => floatOn(b, b.userData.p, t, i, 0.3, 0.1));
   floating.forEach((c, i) => floatOn(c, c.userData.p, t, i * 1.3, 0.3, -0.05));

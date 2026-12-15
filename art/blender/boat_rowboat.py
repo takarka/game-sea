@@ -202,4 +202,5 @@ def main():
         C.render_view(os.path.join(rd, 'rowboat_top.png'), (-3.6, -2.8, 4.2), (0.2, 0, 0.0), lens=40)
 
 
-main()
+if __name__ == '__main__':
+    main()
