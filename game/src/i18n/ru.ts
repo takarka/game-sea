@@ -32,4 +32,7 @@ export const ru: Record<keyof typeof kk, string> = {
   owned: 'Моя лодка',
   level: 'Уровень',
   close: 'Закрыть',
+  soundOn: 'Включить звук',
+  soundOff: 'Выключить звук',
+  replayVoice: 'Повторить озвучку',
 };

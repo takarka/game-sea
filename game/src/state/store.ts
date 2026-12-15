@@ -8,10 +8,11 @@ import { progress, startMission, type GameEvent, type MissionRun } from '../engi
  * Saved progress (localStorage). Bump SAVE_VERSION and add a step to `migrate`
  * when the shape changes, so players never lose their boats after an update.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   lang: Lang;
+  muted: boolean;
   boat: BoatId;
   boats: BoatId[];
   shells: number;
@@ -37,6 +38,7 @@ interface Session {
 
 interface Store extends SaveData, Session {
   setLang: (l: Lang) => void;
+  setMuted: (m: boolean) => void;
   setDocked: (id: string | null) => void;
   setLoaded: () => void;
   addReward: (shells: number, stars: number) => void;
@@ -60,6 +62,7 @@ export const useGame = create<Store>()(
   persist(
     (set, get) => ({
       lang: navigator.language?.startsWith('ru') ? 'ru' : 'kk',
+      muted: false,
       boat: 'rowboat',
       boats: ['rowboat'],
       shells: 0,
@@ -73,6 +76,7 @@ export const useGame = create<Store>()(
       celebration: null,
       workshop: false,
       setLang: (lang) => set({ lang }),
+      setMuted: (muted) => set({ muted }),
       setDocked: (dockedAt) => {
         set({ dockedAt, offer: null, workshop: false });
         if (dockedAt) get().event({ type: 'docked', island: dockedAt });
@@ -127,8 +131,11 @@ export const useGame = create<Store>()(
     {
       name: 'kapitan-daulet-save',
       version: SAVE_VERSION,
-      partialize: (s): SaveData => ({ lang: s.lang, boat: s.boat, boats: s.boats, shells: s.shells, stars: s.stars, completed: s.completed, active: s.active }),
-      migrate: (old) => old as SaveData, // v1: nothing to migrate yet
+      partialize: (s): SaveData => ({ lang: s.lang, muted: s.muted, boat: s.boat, boats: s.boats, shells: s.shells, stars: s.stars, completed: s.completed, active: s.active }),
+      migrate: (old, version) => {
+        const data = old as SaveData;
+        return version < 2 ? { ...data, muted: data.muted ?? false } : data;
+      },
     },
   ),
 );

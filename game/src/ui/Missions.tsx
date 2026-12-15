@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { playVoice, stopVoice } from '../audio/voice';
 import { mission, missionsAt, levelFor, resident } from '../content';
 import type { MissionDef } from '../content/types';
 import { tx } from '../i18n';
@@ -42,6 +43,11 @@ export function TaskBoard({ island }: { island: string }) {
 export function OfferDialog() {
   const { t } = useTranslation();
   const { offer, active, lang, accept, showOffer, giveUp } = useGame();
+  useEffect(() => {
+    if (!offer) return;
+    playVoice(mission(offer).intro.id, lang);
+    return stopVoice;
+  }, [offer, lang]);
   if (!offer) return null;
   const def = mission(offer);
   const isActive = active?.id === offer;
@@ -51,7 +57,10 @@ export function OfferDialog() {
         <div className="offer-who">
           <Portrait id={def.giver} className="giver-big" />
           <div className="bubble">
-            <b>{tx(resident(def.giver).name, lang)}</b>
+            <div className="bubble-head">
+              <b>{tx(resident(def.giver).name, lang)}</b>
+              <button className="voice-btn" onClick={() => playVoice(def.intro.id, lang)} aria-label={t('replayVoice')}>🔊</button>
+            </div>
             <p>{tx(def.intro, lang)}</p>
           </div>
         </div>
@@ -128,6 +137,11 @@ export function NoteBubble() {
 export function CelebrationScreen() {
   const { t } = useTranslation();
   const { celebration, lang, closeCelebration } = useGame();
+  useEffect(() => {
+    if (!celebration) return;
+    playVoice(mission(celebration.missionId).done.id, lang);
+    return stopVoice;
+  }, [celebration?.missionId, lang]);
   if (!celebration) return null;
   const def = mission(celebration.missionId);
   return (
@@ -137,7 +151,13 @@ export function CelebrationScreen() {
         <h2>{t('wellDone')}</h2>
         <div className="offer-who">
           <Portrait id={def.giver} className="giver-big" />
-          <div className="bubble"><p>{tx(def.done, lang)}</p></div>
+          <div className="bubble">
+            <div className="bubble-head">
+              <b>{tx(resident(def.giver).name, lang)}</b>
+              <button className="voice-btn" onClick={() => playVoice(def.done.id, lang)} aria-label={t('replayVoice')}>🔊</button>
+            </div>
+            <p>{tx(def.done, lang)}</p>
+          </div>
         </div>
         <div className="reward big-reward">
           <span className="fly"><Shell />+{celebration.shells}</span>

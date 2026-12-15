@@ -30,4 +30,7 @@ export const kk = {
   owned: 'Өзімдікі',
   level: 'Деңгей',
   close: 'Жабу',
+  soundOn: 'Дыбысты қосу',
+  soundOff: 'Дыбысты өшіру',
+  replayVoice: 'Қайта тыңдау',
 };

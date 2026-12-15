@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { stopVoice } from '../audio/voice';
 import { useGame } from '../state/store';
 import { island } from '../content';
 import { tx } from '../i18n';
@@ -10,18 +11,28 @@ import { CelebrationScreen, MissionChip, NoteBubble, OfferDialog, TaskBoard } fr
 
 export function Hud({ onLeave, onSwap, showHint }: { onLeave: () => void; onSwap: (id: BoatId) => void; showHint: boolean }) {
   const { t } = useTranslation();
-  const { shells, stars, lang, setLang, dockedAt, active, openWorkshop } = useGame();
+  const { shells, stars, lang, setLang, muted, setMuted, dockedAt, active, openWorkshop } = useGame();
   const port = dockedAt ? island(dockedAt).port : null;
   const other: Lang = lang === 'kk' ? 'ru' : 'kk';
+  const toggleSound = () => {
+    const next = !muted;
+    setMuted(next);
+    if (next) stopVoice();
+  };
   return (
     <div className="hud">
       <div className="counters">
         <div className="pill" aria-label={t('shells')}><Shell /><b>{shells}</b></div>
         <div className="pill" aria-label={t('stars')}><Star /><b>{stars}</b></div>
       </div>
-      <button className="lang" onClick={() => setLang(other)} aria-label={t('langName', { lng: other })}>
-        {other === 'kk' ? 'ҚАЗ' : 'РУС'}
-      </button>
+      <div className="top-right">
+        <button className="sound" onClick={toggleSound} aria-label={muted ? t('soundOn') : t('soundOff')}>
+          {muted ? '🔇' : '🔊'}
+        </button>
+        <button className="lang" onClick={() => setLang(other)} aria-label={t('langName', { lng: other })}>
+          {other === 'kk' ? 'ҚАЗ' : 'РУС'}
+        </button>
+      </div>
       <MissionChip />
       {showHint && !port && !active && <div className="hint">{t('tapToSail')}<small>{t('keysHint')}</small></div>}
       {port && dockedAt && (
