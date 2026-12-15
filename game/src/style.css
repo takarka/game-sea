@@ -6,17 +6,11 @@ canvas { display: block; }
 
 .hud { position: fixed; inset: 0; pointer-events: none; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .hud button { pointer-events: auto; font: inherit; cursor: pointer; border: none; }
-.counters { display: flex; gap: 10px; }
-.pill { display: flex; align-items: center; gap: 6px; background: var(--cream); border: 3px solid var(--navy); border-radius: 999px; padding: 4px 14px 4px 6px; font-size: 26px; font-weight: 900; box-shadow: 0 4px 0 rgba(35,48,77,.25); }
 .icon { width: 38px; height: 38px; }
-.top-right { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }
-.lang, .sound { background: var(--cream); color: var(--navy); border: 3px solid var(--navy) !important; border-radius: 16px; padding: 8px 14px; font-weight: 900; font-size: 20px; box-shadow: 0 4px 0 rgba(35,48,77,.25); }
-.sound { padding: 8px 12px; }
+.ui-icon { width: 1.3em; height: 1.3em; flex: none; vertical-align: -.24em; }
 .hint { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(251,246,236,.92); border: 3px solid var(--navy); border-radius: 20px; padding: 12px 20px; font-size: 22px; font-weight: 900; text-align: center; max-width: 90vw; animation: bob 2s ease-in-out infinite; }
 .hint small { display: block; font-size: 14px; font-weight: 700; opacity: .7; margin-top: 4px; }
 @media (pointer: coarse) { .hint small { display: none; } }
-.port-card { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
-.port-name { background: var(--navy); color: var(--cream); border-radius: 18px; padding: 10px 22px; font-size: 26px; font-weight: 900; }
 .big { background: var(--sun); color: var(--navy); border: 3px solid var(--navy) !important; border-radius: 22px; padding: 12px 30px; font-size: 28px; font-weight: 900; box-shadow: 0 5px 0 rgba(35,48,77,.3); }
 .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(35,48,77,.3); }
 .loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: linear-gradient(#6fb2e8, #fbe6d6); font-size: 26px; font-weight: 900; }
@@ -24,7 +18,6 @@ canvas { display: block; }
 @keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
 .loading .boat-icon { animation-name: bob2; }
 @keyframes bob2 { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
-@keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 
 /* ---------- missions */
 .pic { width: 46px; height: 46px; flex: none; }
@@ -33,20 +26,6 @@ canvas { display: block; }
 .card-pics { display: flex; align-items: center; gap: 4px; }
 .reward { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 900; font-size: 22px; }
 .reward span { display: inline-flex; align-items: center; gap: 3px; }
-.task-board { display: flex; gap: 12px; pointer-events: auto; }
-.task-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--cream); border: 3px solid var(--navy) !important; border-radius: 22px; padding: 30px 12px 8px; box-shadow: 0 5px 0 rgba(35,48,77,.3); animation: wiggle 2.4s ease-in-out infinite; }
-.task-card:nth-child(2) { animation-delay: .4s; } .task-card:nth-child(3) { animation-delay: .8s; }
-.task-card:active { transform: translateY(3px); }
-.task-card .giver { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 56px; height: 56px; }
-@keyframes wiggle { 0%, 86%, 100% { rotate: 0deg; } 90% { rotate: -3deg; } 95% { rotate: 3deg; } }
-
-.mission-chip { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: var(--cream); border: 3px solid var(--navy) !important; border-radius: 999px; padding: 4px 16px 4px 4px; box-shadow: 0 4px 0 rgba(35,48,77,.25); }
-.mission-chip .pic { width: 36px; height: 36px; }
-.chip-giver { width: 46px !important; height: 46px !important; }
-.chip-count { font-size: 24px; font-weight: 900; }
-.dots { display: flex; gap: 5px; }
-.dots i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--navy); background: #fff; }
-.dots i.on { background: var(--sun); }
 .nav-compass { width: 34px; height: 34px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .nav-compass svg { width: 22px; height: 22px; transition: transform .12s linear; }
 
@@ -83,11 +62,7 @@ canvas { display: block; }
 
 /* small landscape phones */
 @media (max-height: 460px) {
-  .port-name { font-size: 20px; padding: 6px 16px; }
-  .port-card { gap: 6px; }
   .pic { width: 36px; height: 36px; }
-  .task-card { padding: 24px 8px 6px; border-radius: 18px; }
-  .task-card .giver { width: 46px; height: 46px; top: -24px; }
   .reward { font-size: 18px; }
   .big { font-size: 22px; padding: 8px 22px; }
   .offer { padding: 10px 16px; gap: 6px; max-width: 640px; }
@@ -106,7 +81,6 @@ canvas { display: block; }
 @media (max-height: 460px) { .hud button.big { font-size: 22px; } .hud button.big.no { font-size: 18px; } }
 
 /* ---------- workshop */
-.port-buttons { display: flex; gap: 12px; }
 .hud button.big.wk { background: #8fd3f4; }
 .workshop { background: var(--cream); border: 4px solid var(--navy); border-radius: 28px; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; width: 100%; box-shadow: 0 8px 0 rgba(35,48,77,.3); animation: popc .35s cubic-bezier(.3,1.6,.5,1); }
 .ws-head { display: flex; align-items: center; gap: 12px; position: relative; }
@@ -121,8 +95,8 @@ canvas { display: block; }
 .boat-card .tag { font-size: 20px; font-weight: 900; display: inline-flex; align-items: center; gap: 3px; }
 .ws-info { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .stats { display: flex; flex-direction: column; gap: 2px; font-size: 22px; font-weight: 900; }
-.stat { margin-left: 8px; color: var(--coral); font-size: 18px; letter-spacing: 2px; }
-.stat i { font-style: normal; }
+.stat { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; }
+.stat i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
 .in-use { background: #dff3df; border: 3px solid #4cb050; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 20px; }
 .hud button.big.off { background: #d9d4c8; opacity: .85; }
 @media (max-height: 460px) {
@@ -135,18 +109,6 @@ canvas { display: block; }
   .stats { font-size: 16px; flex-direction: row; gap: 14px; }
 }
 
-/* compact task cards on small landscape phones: smaller pictures, no reward row clutter */
-@media (max-height: 460px) {
-  .task-board { gap: 8px; }
-  .task-card { padding: 22px 6px 4px; gap: 2px; }
-  .task-card .pic { width: 30px; height: 30px; }
-  .task-card .card-pics { gap: 2px; }
-  .task-card .giver { width: 40px; height: 40px; top: -22px; }
-  .task-card .reward { font-size: 15px; gap: 6px; }
-  .task-card .icon-s { width: 18px; height: 18px; }
-  .port-card { bottom: max(8px, env(safe-area-inset-bottom)); }
-  .port-card .port-name { font-size: 16px; padding: 4px 12px; }
-}
 
 /* ---------- workshop stage 6: tabs, paint, speed, repair mini-games */
 .modal.ws-modal { align-items: flex-end; background: linear-gradient(to top, rgba(22,16,12,.55), transparent 55%); pointer-events: none; padding-bottom: max(12px, env(safe-area-inset-bottom)); }

@@ -70,9 +70,14 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
 }
 
 /** Seabed depth baked into a texture for the water shader (shallow colour + shore foam). */
-export function buildDepthTexture(zone: ZoneDef, height: HeightFn) {
+export function buildDepthTexture(zones: readonly ZoneDef[], height: HeightFn) {
   const N = 512, data = new Uint8Array(N * N * 4);
-  const ext = zone.radius + 30, [cx, cz] = zone.center;
+  const bounds = ([0, 1] as const).map((axis) => ({
+    min: Math.min(...zones.map((zone) => zone.center[axis] - zone.radius)),
+    max: Math.max(...zones.map((zone) => zone.center[axis] + zone.radius)),
+  }));
+  const [cx, cz] = bounds.map(({ min, max }) => (min + max) / 2);
+  const ext = Math.max(...bounds.map(({ min, max }) => (max - min) / 2)) + 30;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = cx - ext + ((i + 0.5) / N) * ext * 2;
     const z = cz - ext + ((j + 0.5) / N) * ext * 2;

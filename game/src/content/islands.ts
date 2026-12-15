@@ -58,4 +58,19 @@ export const ISLANDS: IslandDef[] = [
   { id: 'islet_a', name: { kk: 'Кішкентай арал', ru: 'Островок' }, zone: 'lagoon', x: 34, z: 26, radius: 6, height: 2, seed: 51, trees: 4, flora: 'palm' },
   { id: 'islet_b', name: { kk: 'Тасты арал', ru: 'Каменный островок' }, zone: 'lagoon', x: -26, z: 30, radius: 7, height: 3, seed: 61, trees: 5, flora: 'pine' },
   { id: 'islet_c', name: { kk: 'Шағала аралы', ru: 'Остров чаек' }, zone: 'lagoon', x: 10, z: -88, radius: 9, height: 3.5, seed: 71, trees: 9, flora: 'leafy' },
+  {
+    id: 'bamboo', name: { kk: 'Бамбук аралы', ru: 'Бамбуковый остров' }, zone: 'green_islands',
+    x: 4, z: 146, radius: 20, height: 6, seed: 83, trees: 52, flora: 'leafy',
+    port: {
+      name: { kk: 'Бамбук порты', ru: 'Бамбуковый порт' }, facing: 90, pierLength: 2,
+      hasWorkshop: false, hasShop: false,
+      buildings: [
+        { piece: 'house_blue', along: -5, back: 6 },
+        { piece: 'house_white', along: 6, back: 8 },
+        { piece: 'lamp_post', along: -2.5, back: 0.5 },
+        { piece: 'lamp_post', along: 2.5, back: 0.5 },
+        { piece: 'barrel', along: 3.4, back: 1.6 },
+      ],
+    },
+  },
 ];

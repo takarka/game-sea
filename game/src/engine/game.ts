@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ISLANDS, RESIDENTS, boat as boatDef, zone as zoneDef } from '../content';
-import type { BoatId, IslandDef } from '../content/types';
+import { ISLANDS, RESIDENTS, ZONES, boat as boatDef, canSailInZone, island } from '../content';
+import type { BoatId } from '../content/types';
 import { PRESETS, type Preset } from './presets';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
 import { layoutPort, withPads, flattenAt, dockFor, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
 import { waveHeight } from './waves';
-import { stepBoat, steerTo, dockAssist, forward, type BoatState, type Controls, type World } from './boat';
+import { stepBoat, steerTo, dockAssist, forward, sailingZoneAt, type BoatState, type Controls, type World } from './boat';
 import { residentFigure, buoy, marker } from './figures';
 import { loadActor, type Actor } from './characters';
 import { CREW } from '../content/crew';
+import { speedMultiplier } from '../content/workshop';
 import { MissionView } from './missionView';
+import { applyBoatPaint } from './paint';
 import type { MissionRun } from './missions';
 import { mulberry } from './noise';
 
@@ -33,7 +35,7 @@ export interface GameCallbacks {
 
 const loader = new GLTFLoader();
 const gltfCache = new Map<string, Promise<THREE.Group>>();
-function loadModel(url: string): Promise<THREE.Group> {
+export function loadModel(url: string): Promise<THREE.Group> {
   if (!gltfCache.has(url)) gltfCache.set(url, loader.loadAsync(url).then((g) => g.scene));
   return gltfCache.get(url)!.then((s) => s.clone(true));
 }
@@ -59,8 +61,10 @@ export class Game {
   readonly layouts: PortLayout[];
   readonly world: World;
   boatId: BoatId;
+  boatColor: string | null = null;
+  speedLevel = 0;
   boat: BoatState;
-  destination: V2 | null = null;
+  destination: (V2 & { port?: string }) | null = null;
   /** Camera distance multiplier (1 = default; smaller = closer). */
   camZoom = 1;
   keys = { up: false, down: false, left: false, right: false };
@@ -85,19 +89,23 @@ export class Game {
   private lean = 0;
   private wake = 0;
   private callbacks: GameCallbacks;
+  private captainLevel = 1;
 
-  constructor(zoneId: string, boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
+  constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
     this.P = PRESETS.morning as Preset;
     this.callbacks = callbacks;
-    const zone = zoneDef(zoneId);
-    const islands = ISLANDS.filter((i) => i.zone === zoneId);
+    const islands = ISLANDS;
     const raw = makeTerrain(islands);
     this.boatId = boatId;
     const def = boatDef(boatId);
     this.layouts = islands.filter((i) => i.port).map((i) => layoutPort(i, raw, def.beam));
     const pads = this.layouts.flatMap((l) => l.pads);
     this.ground = withPads(raw, pads);
-    this.world = { ground: this.ground, obstacles: this.layouts.flatMap((l) => l.obstacles), zone };
+    this.world = {
+      ground: this.ground,
+      obstacles: this.layouts.flatMap((l) => l.obstacles),
+      sailingZones: ZONES.filter((zone) => canSailInZone(zone, boatId, this.captainLevel)),
+    };
 
     // land + trees
     for (const is of islands) this.root.add(buildIslandMesh(is, raw, (x, z, y) => flattenAt(x, z, y, pads)));
@@ -111,7 +119,7 @@ export class Game {
     const P = this.P;
     const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), makeSkyMaterial(P));
     sky.frustumCulled = false; sky.renderOrder = -1; this.root.add(sky);
-    const depth = buildDepthTexture(zone, this.ground);
+    const depth = buildDepthTexture(ZONES, this.ground);
     this.waterMat = makeWaterMaterial(depth, P);
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(q.waterSize, q.waterSize, q.waterSegments, q.waterSegments).rotateX(-Math.PI / 2), this.waterMat);
     this.water.frustumCulled = false;
@@ -168,6 +176,42 @@ export class Game {
     for (const l of this.layouts) l.dock = dockFor(l, def);
   }
 
+  get boatDef() {
+    return this.effectiveBoatDef();
+  }
+
+  private effectiveBoatDef() {
+    const def = boatDef(this.boatId);
+    const mult = speedMultiplier(this.speedLevel);
+    return mult === 1 ? def : { ...def, maxSpeed: def.maxSpeed * mult, accel: def.accel * mult };
+  }
+
+  setBoatColor(hex: string | null) {
+    this.boatColor = hex;
+    if (this.boatModel) applyBoatPaint(this.boatModel, hex);
+  }
+
+  setSpeedLevel(level: number) {
+    this.speedLevel = level;
+  }
+
+  setCaptainLevel(level: number) {
+    this.captainLevel = level;
+    this.world.sailingZones = ZONES.filter((zone) => canSailInZone(zone, this.boatId, level));
+  }
+
+  returnHome() {
+    const home = this.layouts[0];
+    this.destination = null;
+    this.marker.visible = false;
+    this.keys = { up: false, down: false, left: false, right: false };
+    this.docking = null;
+    this.dockCooldown = 0;
+    this.boat = { x: home.dock.x, z: home.dock.z, yaw: home.dock.yaw, speed: 0, yawRate: 0 };
+    this.dockedAt = home.island;
+    this.callbacks.onDock?.(home.island);
+  }
+
   /** Workshop: put another boat into the water at the pier where the boat stands. */
   async swapBoat(id: BoatId) {
     await this.setBoat(id);
@@ -187,6 +231,7 @@ export class Game {
     const local = CREW_SCALE / def.scale;
     const seat = (a: Actor, s: [number, number, number, number]) => {
       const lift = def.crewStands ? 0 : (a.hipsY - 0.05) * local;
+      a.root.userData.skipPaint = true;
       a.root.position.set(s[0], s[1] - lift, s[2]);
       a.root.rotation.y = s[3];
       a.root.scale.setScalar(local);
@@ -197,15 +242,17 @@ export class Game {
     this.oars = [];
     model.traverse((o) => { if (/^Oar_/.test(o.name)) { o.userData.base = o.rotation.clone(); this.oars.push(o); } });
     this.missionView.attach(model, def);
+    applyBoatPaint(model, this.boatColor);
     this.boatModel = holder;
     this.boatObj.add(holder);
     this.boatId = id;
+    this.setCaptainLevel(this.captainLevel);
     this.moveDocks();
     this.waterMat.uniforms.uHull.value.set(def.length / 2, def.beam / 2);
   }
 
   private async buildPort(l: PortLayout, base: string) {
-    const isl = ISLANDS.find((i) => i.id === l.island) as IslandDef;
+    const isl = island(l.island);
     const group = new THREE.Group();
     group.name = `port:${l.island}`;
     await Promise.all(l.pieces.map(async (p) => {
@@ -265,11 +312,27 @@ export class Game {
         .sort((a, b) => a.d - b.d)[0];
       const isl = ISLANDS.find((i) => near && i.id === near.l.island);
       if (near && isl && Math.hypot(isl.x - x, isl.z - z) < isl.radius * 1.6) {
-        if (this.dockedAt === near.l.island) return;
-        x = near.l.dock.x + near.l.fwd.x * 2; z = near.l.dock.z + near.l.fwd.z * 2;
-      } else return; // islet without a port: ignore
+        this.sailToPort(near.l.island);
+      }
+      return;
     }
-    this.destination = { x, z };
+    this.aimAt(x, z);
+  }
+
+  sailToPort(id: string) {
+    const layout = this.layouts.find((port) => port.island === id);
+    if (!layout || this.dockedAt === id || !this.canDockAt(id)) return;
+    this.aimAt(layout.dock.x + layout.fwd.x * 2, layout.dock.z + layout.fwd.z * 2, id);
+  }
+
+  private canDockAt(id: string) {
+    return this.world.sailingZones.some((zone) => zone.id === island(id).zone);
+  }
+
+  private aimAt(x: number, z: number, port?: string) {
+    const area = sailingZoneAt(x, z, this.world.sailingZones);
+    if (Math.hypot(x - area.center[0], z - area.center[1]) > area.radius) return;
+    this.destination = { x, z, port };
     this.marker.position.set(x, 0.15, z);
     this.marker.visible = true;
   }
@@ -288,7 +351,7 @@ export class Game {
       return { throttle: (k.up ? 1 : 0) - (k.down ? 0.5 : 0), steer: (k.left ? 1 : 0) - (k.right ? 1 : 0) };
     }
     if (this.destination) {
-      const def = boatDef(this.boatId);
+      const def = this.effectiveBoatDef();
       const c = steerTo(this.boat, this.destination.x, this.destination.z, def);
       if (c.throttle === 0) { this.destination = null; this.marker.visible = false; }
       return c;
@@ -303,7 +366,7 @@ export class Game {
 
   update(dt: number, t: number, camera: THREE.PerspectiveCamera) {
     dt = Math.min(dt, 1 / 20);
-    const def = boatDef(this.boatId);
+    const def = this.effectiveBoatDef();
     this.dockCooldown = Math.max(0, this.dockCooldown - dt);
 
     // --- docking / undocking
@@ -312,9 +375,11 @@ export class Game {
       this.dockedAt = null; this.docking = null; this.dockCooldown = 4;
     }
     if (!this.docking && !this.dockedAt && this.dockCooldown === 0) {
+      const targetPort = this.destination?.port;
       for (const l of this.layouts) {
+        if (targetPort && l.island !== targetPort) continue;
         const d = Math.hypot(l.dock.x - this.boat.x, l.dock.z - this.boat.z);
-        if (d < def.length * 1.4 + 3) { this.docking = l; this.destination = null; this.marker.visible = false; break; }
+        if (d < def.length * 1.4 + 3 && this.canDockAt(l.island)) { this.docking = l; this.destination = null; this.marker.visible = false; break; }
       }
     }
     if (this.docking && !this.dockedAt) {

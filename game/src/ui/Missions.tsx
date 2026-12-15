@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
@@ -8,36 +8,62 @@ import { tx } from '../i18n';
 import { useNav } from '../state/nav';
 import { useGame } from '../state/store';
 import { CardPic, Portrait, Shell, Star } from './icons';
+import { UiIcon } from './UiIcon';
 
 function Reward({ def }: { def: MissionDef }) {
+  const { t } = useTranslation();
   return (
-    <div className="reward">
-      <span><Shell className="icon-s" />{def.reward.shells}</span>
-      <span>{Array.from({ length: def.reward.stars }, (_, i) => <Star key={i} className="icon-s" />)}</span>
-    </div>
+    <span className="reward" role="img" aria-label={t('rewardAmounts', def.reward)}>
+      <span aria-hidden="true"><Shell className="icon-s" />{def.reward.shells}</span>
+      <span aria-hidden="true"><Star className="icon-s" />{def.reward.stars}</span>
+    </span>
   );
 }
 
 function CardRow({ def }: { def: MissionDef }) {
-  return <div className="card-pics">{def.card.map((tk, i) => <CardPic key={i} token={tk} />)}</div>;
+  return <span className="card-pics" aria-hidden="true">{def.card.map((tk, i) => <CardPic key={i} token={tk} />)}</span>;
 }
 
 /** Task cards on the port's board. Tapping a card opens the islander's request. */
 export function TaskBoard({ island }: { island: string }) {
-  const { stars, completed, active, showOffer } = useGame();
+  const { t } = useTranslation();
+  const { stars, completed, active, lang, showOffer } = useGame();
   if (active) return null;
   const list = missionsAt(island, levelFor(stars), completed);
   if (!list.length) return null;
   return (
-    <div className="task-board">
+    <div className="task-board" role="group" aria-label={t('tasks')}>
       {list.map((m) => (
         <button key={m.id} className="task-card" onClick={() => showOffer(m.id)}>
-          <Portrait id={m.giver} className="giver" />
-          <CardRow def={m} />
+          <span className="task-illustration"><CardRow def={m} /></span>
+          <strong>{tx(m.title, lang)}</strong>
           <Reward def={m} />
         </button>
       ))}
     </div>
+  );
+}
+
+function MissionDialog({ titleId, onDismiss, children }: { titleId: string; onDismiss: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="mission-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onDismiss(); }}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <div className="mission-sheet">{children}</div>
+    </dialog>
   );
 }
 
@@ -54,53 +80,54 @@ export function OfferDialog() {
   const def = mission(offer);
   const isActive = active?.id === offer;
   return (
-    <div className="modal" onClick={() => showOffer(null)}>
-      <div className="offer" onClick={(e) => e.stopPropagation()}>
-        <div className="offer-who">
-          <Portrait id={def.giver} className="giver-big" />
-          <div className="bubble">
-            <div className="bubble-head">
-              <b>{tx(resident(def.giver).name, lang)}</b>
-              <button className="voice-btn" onClick={() => playVoice(def.intro.id, lang)} aria-label={t('replayVoice')}>🔊</button>
-            </div>
-            <p>{tx(def.intro, lang)}</p>
-          </div>
+    <MissionDialog titleId="mission-title" onDismiss={() => showOffer(null)}>
+      <h2 id="mission-title">{tx(def.title, lang)}</h2>
+      <div className="mission-story">
+        <div className="mission-route"><CardRow def={def} /></div>
+        <div className="mission-speech">
+          <span aria-hidden="true"><Portrait id={def.giver} className="mission-speaker" /></span>
+          <div><b>{tx(resident(def.giver).name, lang)}</b><p>{tx(def.intro, lang)}</p></div>
+          <button className="voice-btn" onClick={() => playVoice(def.intro.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>
         </div>
-        <CardRow def={def} />
-        <Reward def={def} />
-        <div className="offer-buttons">
+      </div>
+      <div className="mission-footer">
+        <div className="mission-reward"><span>{t('missionReward')}</span><Reward def={def} /></div>
+        <div className="mission-actions">
           {isActive ? (
             <>
-              <button className="big yes" onClick={() => showOffer(null)}>✔ {t('goOn')}</button>
-              <button className="small-btn" onClick={giveUp}>✖ {t('giveUp')}</button>
+              <button className="action action-secondary" onClick={giveUp}>{t('giveUp')}</button>
+              <button className="action action-primary" onClick={() => showOffer(null)}>{t('goOn')}</button>
             </>
           ) : (
             <>
-              <button className="big yes" onClick={() => accept(def.id)}>✔ {t('help')}</button>
-              <button className="big no" onClick={() => showOffer(null)}>✖ {t('later')}</button>
+              <button className="action action-secondary" onClick={() => showOffer(null)}>{t('later')}</button>
+              <button className="action action-primary" onClick={() => accept(def.id)}><UiIcon name="check" />{t('help')}</button>
             </>
           )}
         </div>
       </div>
-    </div>
+    </MissionDialog>
   );
 }
 
 /** The current task at the top of the screen: its picture, progress and live compass arrow. */
 export function MissionChip() {
-  const { active, showOffer } = useGame();
+  const { t } = useTranslation();
+  const { active, lang, showOffer } = useGame();
   const nav = useNav((s) => s.nav);
   if (!active) return null;
   const def = mission(active.id);
   const step = def.steps[active.step];
+  const progress = step?.type === 'collect'
+    ? t('missionProgress', { count: active.collected, total: step.count })
+    : t('missionStep', { step: active.step + 1, total: def.steps.length });
   return (
-    <button className="mission-chip" onClick={() => showOffer(def.id)}>
-      <Portrait id={def.giver} className="chip-giver" />
+    <button className="mission-chip" onClick={() => showOffer(def.id)} aria-label={`${t('current')}. ${tx(def.title, lang)}. ${progress}`}>
       <CardRow def={def} />
       {step?.type === 'collect' ? (
         <b className="chip-count">{active.collected}/{step.count}</b>
       ) : (
-        <span className="dots">{def.steps.map((_, i) => <i key={i} className={i < active.step ? 'on' : ''} />)}</span>
+        <span className="dots">{def.steps.map((_, i) => <i key={i} className={i < active.step ? 'on' : i === active.step ? 'current' : ''} />)}</span>
       )}
       {nav && (
         <span className="nav-compass" aria-hidden="true">
@@ -165,7 +192,7 @@ export function CelebrationScreen() {
           <div className="bubble">
             <div className="bubble-head">
               <b>{tx(resident(def.giver).name, lang)}</b>
-              <button className="voice-btn" onClick={() => playVoice(def.done.id, lang)} aria-label={t('replayVoice')}>🔊</button>
+              <button className="voice-btn" onClick={() => playVoice(def.done.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>
             </div>
             <p>{tx(def.done, lang)}</p>
           </div>

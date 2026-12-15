@@ -1,20 +1,25 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { BoatId, Lang, MissionStep } from '../content/types';
+import type { BoatId, KidColor, Lang, MissionStep } from '../content/types';
 import { mission, levelFor, boat as boatDef } from '../content';
+import { MAX_SPEED_UPGRADE, SPEED_UPGRADE_PRICES } from '../content/workshop';
 import { progress, startMission, type GameEvent, type MissionRun } from '../engine/missions';
 
 /**
  * Saved progress (localStorage). Bump SAVE_VERSION and add a step to `migrate`
  * when the shape changes, so players never lose their boats after an update.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 4;
 
 export interface SaveData {
   lang: Lang;
   muted: boolean;
+  onboarded: boolean;
+  sessionLimitMin: 0 | 10 | 15;
   boat: BoatId;
   boats: BoatId[];
+  boatColor: KidColor | null;
+  speedLevel: number;
   shells: number;
   stars: number;
   completed: Record<string, number>;
@@ -50,10 +55,18 @@ interface Store extends SaveData, Session {
   event: (ev: GameEvent) => void;
   closeCelebration: () => void;
   workshop: boolean;
+  workshopBoat: BoatId | null;
   openWorkshop: (open: boolean) => void;
+  setWorkshopBoat: (id: BoatId | null) => void;
   /** Buy a boat in the workshop (enough shells and level) and sail it right away. */
   buyBoat: (id: BoatId) => 'ok' | 'shells' | 'level' | 'owned';
   selectBoat: (id: BoatId) => void;
+  paintBoat: (color: KidColor | null) => void;
+  upgradeSpeed: () => 'ok' | 'shells' | 'max';
+  finishRepair: (reward?: number) => void;
+  completeOnboarding: () => void;
+  setSessionLimit: (min: 0 | 10 | 15) => void;
+  resetProgress: () => void;
 }
 
 let noteKey = 0;
@@ -63,8 +76,12 @@ export const useGame = create<Store>()(
     (set, get) => ({
       lang: navigator.language?.startsWith('ru') ? 'ru' : 'kk',
       muted: false,
+      onboarded: false,
+      sessionLimitMin: 0,
       boat: 'rowboat',
       boats: ['rowboat'],
+      boatColor: null,
+      speedLevel: 0,
       shells: 0,
       stars: 0,
       completed: {},
@@ -75,10 +92,11 @@ export const useGame = create<Store>()(
       note: null,
       celebration: null,
       workshop: false,
+      workshopBoat: null,
       setLang: (lang) => set({ lang }),
       setMuted: (muted) => set({ muted }),
       setDocked: (dockedAt) => {
-        set({ dockedAt, offer: null, workshop: false });
+        set({ dockedAt, offer: null, workshop: false, workshopBoat: null });
         if (dockedAt) get().event({ type: 'docked', island: dockedAt });
       },
       setLoaded: () => set({ loaded: true }),
@@ -117,7 +135,8 @@ export const useGame = create<Store>()(
         });
       },
       closeCelebration: () => set({ celebration: null }),
-      openWorkshop: (workshop) => set({ workshop }),
+      openWorkshop: (workshop) => set((s) => ({ workshop, workshopBoat: workshop ? s.boat : null })),
+      setWorkshopBoat: (workshopBoat) => set({ workshopBoat }),
       buyBoat: (id) => {
         const s = get(), def = boatDef(id);
         if (s.boats.includes(id)) return 'owned';
@@ -127,14 +146,54 @@ export const useGame = create<Store>()(
         return 'ok';
       },
       selectBoat: (id) => { if (get().boats.includes(id)) set({ boat: id }); },
+      paintBoat: (boatColor) => set({ boatColor }),
+      upgradeSpeed: () => {
+        const s = get();
+        if (s.speedLevel >= MAX_SPEED_UPGRADE) return 'max';
+        const price = SPEED_UPGRADE_PRICES[s.speedLevel];
+        if (s.shells < price) return 'shells';
+        set({ shells: s.shells - price, speedLevel: s.speedLevel + 1 });
+        return 'ok';
+      },
+      finishRepair: (reward = 2) => set((s) => ({ shells: s.shells + reward })),
+      completeOnboarding: () => set({ onboarded: true }),
+      setSessionLimit: (sessionLimitMin) => set({ sessionLimitMin }),
+      resetProgress: () => set({
+        boat: 'rowboat',
+        boats: ['rowboat'],
+        boatColor: null,
+        speedLevel: 0,
+        shells: 0,
+        stars: 0,
+        completed: {},
+        active: null,
+        offer: null,
+        note: null,
+        celebration: null,
+        workshop: false,
+        workshopBoat: null,
+        onboarded: false,
+      }),
     }),
     {
       name: 'kapitan-daulet-save',
       version: SAVE_VERSION,
-      partialize: (s): SaveData => ({ lang: s.lang, muted: s.muted, boat: s.boat, boats: s.boats, shells: s.shells, stars: s.stars, completed: s.completed, active: s.active }),
+      partialize: (s): SaveData => ({
+        lang: s.lang, muted: s.muted, onboarded: s.onboarded, sessionLimitMin: s.sessionLimitMin,
+        boat: s.boat, boats: s.boats,
+        boatColor: s.boatColor, speedLevel: s.speedLevel,
+        shells: s.shells, stars: s.stars, completed: s.completed, active: s.active,
+      }),
       migrate: (old, version) => {
         const data = old as SaveData;
-        return version < 2 ? { ...data, muted: data.muted ?? false } : data;
+        return {
+          ...data,
+          muted: version < 2 ? (data.muted ?? false) : data.muted,
+          boatColor: version < 3 ? (data.boatColor ?? null) : data.boatColor,
+          speedLevel: version < 3 ? (data.speedLevel ?? 0) : data.speedLevel,
+          onboarded: version < 4 ? (data.onboarded ?? true) : data.onboarded,
+          sessionLimitMin: version < 4 ? (data.sessionLimitMin ?? 0) : data.sessionLimitMin,
+        };
       },
     },
   ),

@@ -4,7 +4,7 @@ import type { LevelDef } from './types';
 export const LEVELS: LevelDef[] = [
   { level: 1, stars: 0, unlocks: { kk: 'Қайық, Жылы лагуна', ru: 'Шлюпка, Тёплая лагуна' } },
   { level: 2, stars: 5, unlocks: { kk: 'Шеберханада бояу', ru: 'Покраска в мастерской' } },
-  { level: 3, stars: 12, unlocks: { kk: 'Желкенді қайық', ru: 'Парусная лодка' } },
+  { level: 3, stars: 12, unlocks: { kk: 'Желкенді қайық, Жасыл аралдар', ru: 'Парусная лодка, Зелёные острова' } },
   { level: 4, stars: 20, unlocks: { kk: 'Маяк', ru: 'Маяк' } },
   { level: 5, stars: 30, unlocks: { kk: 'Моторлы қайық', ru: 'Моторная лодка' } },
   { level: 6, stars: 42, unlocks: { kk: 'Жаңа тапсырмалар', ru: 'Новые задания' } },

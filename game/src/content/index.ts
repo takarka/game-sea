@@ -26,6 +26,9 @@ export const portIslands = (): IslandDef[] => ISLANDS.filter((i) => i.port);
 /** Captain level for a number of stars (GDD §8). */
 export const levelFor = (stars: number): number => LEVELS.filter((l) => stars >= l.stars).reduce((m, l) => Math.max(m, l.level), 1);
 
+export const canSailInZone = (destination: ZoneDef, boatId: BoatId, level: number): boolean =>
+  level >= destination.minLevel && boat(boatId).level >= boat(destination.minBoat).level;
+
 /** Task cards on the board of a port: right zone and level, not done yet (unless repeatable). */
 export const missionsAt = (islandId: string, level: number, completed: Record<string, number>): MissionDef[] =>
   MISSIONS.filter((m) => m.board === islandId && m.minLevel <= level && (m.repeatable || !completed[m.id]));

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { stepBoat, steerTo, dockAssist, type BoatState } from './boat';
-import { boat, zone, ISLANDS, island, BOATS } from '../content';
+import { boat, canSailInZone, zone, ISLANDS, island, BOATS, ZONES } from '../content';
 import { makeTerrain } from './terrain';
 import { layoutPort, dockFor } from './ports';
 
 const def = boat('rowboat');
 const ground = makeTerrain(ISLANDS);
 const layouts = ISLANDS.filter((i) => i.port).map((i) => layoutPort(i, ground, def.beam));
-const world = { ground, obstacles: layouts.flatMap((l) => l.obstacles), zone: zone('lagoon') };
+const world = { ground, obstacles: layouts.flatMap((l) => l.obstacles), sailingZones: [zone('lagoon')] };
 
 describe('boat', () => {
   it('sails to a tapped point and stops there', () => {
@@ -30,6 +30,23 @@ describe('boat', () => {
     for (let i = 0; i < 60 * 120; i++) s = stepBoat(s, { throttle: 1, steer: 0 }, def, 1 / 60, world);
     const z = zone('lagoon');
     expect(Math.hypot(s.x - z.center[0], s.z - z.center[1])).toBeLessThanOrEqual(z.radius + 0.01);
+  });
+
+  it('opens the route to Bamboo Port at level three with a sailboat', () => {
+    const green = zone('green_islands');
+    expect(canSailInZone(green, 'rowboat', 3)).toBe(false);
+    expect(canSailInZone(green, 'sailboat', 2)).toBe(false);
+    const sailboat = boat('sailboat');
+    const unlocked = { ...world, sailingZones: ZONES.filter((z) => canSailInZone(z, sailboat.id, 3)) };
+    const home = dockFor(layouts.find((l) => l.island === 'home')!, sailboat);
+    const bamboo = dockFor(layouts.find((l) => l.island === 'bamboo')!, sailboat);
+    let s: BoatState = { ...home, speed: 0, yawRate: 0 };
+    for (const target of [bamboo, home]) {
+      for (let i = 0; i < 60 * 35; i++) {
+        s = stepBoat(s, steerTo(s, target.x, target.z, sailboat), sailboat, 1 / 60, unlocked);
+      }
+      expect(Math.hypot(s.x - target.x, s.z - target.z)).toBeLessThan(sailboat.length);
+    }
   });
 
   it('every port has a mooring spot in open water', () => {
