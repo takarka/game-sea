@@ -127,3 +127,16 @@ canvas { display: block; }
   .boat-list { padding: 2px 2px 4px; }
   .stats { font-size: 16px; flex-direction: row; gap: 14px; }
 }
+
+/* compact task cards on small landscape phones: smaller pictures, no reward row clutter */
+@media (max-height: 460px) {
+  .task-board { gap: 8px; }
+  .task-card { padding: 22px 6px 4px; gap: 2px; }
+  .task-card .pic { width: 30px; height: 30px; }
+  .task-card .card-pics { gap: 2px; }
+  .task-card .giver { width: 40px; height: 40px; top: -22px; }
+  .task-card .reward { font-size: 15px; gap: 6px; }
+  .task-card .icon-s { width: 18px; height: 18px; }
+  .port-card { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .port-card .port-name { font-size: 16px; padding: 4px 12px; }
+}
