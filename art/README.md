@@ -20,3 +20,25 @@ blender -b -P art/blender/lineup.py
 
 Общие помощники — `blender/common.py` (материалы, примитивы, рендер), корпус с палубой — `blender/hull.py`.
 Именованные узлы для анимации в игре: `Oars`/`Oar_±1` (вёсла), `Propeller`, `PaddleWheel_±1`, `Smoke`, `Radar`, `Crane`.
+
+## Порт и мастерская
+
+`blender/port.py` строит набор деталей порта — каждая в отдельном файле `models/port/*.glb`, из них в игре собираются разные порты.
+Земля и вода — на высоте 0, верх настила причала — на высоте 1.0.
+
+| Деталь | Что это |
+|---|---|
+| `pier_straight` | Пролёт причала 4 м (можно ставить подряд) |
+| `pier_end` | Площадка в конце причала: тумбы, лесенка к воде, шины, фонарь |
+| `house_yellow` / `house_blue` / `house_white` | Домики со ставнями, цветами и трубой |
+| `shop` | Лавка с полосатым навесом и фруктами |
+| `task_board` | Доска заданий с карточками-картинками и колокольчиком |
+| `workshop` | Мастерская снаружи: красный эллинг, ворота к воде (+X), стапель-рельсы в воду |
+| `workshop_interior` | Мастерская внутри: стапель с узлом `BoatAnchor` (место для лодки игрока), инструменты, банки краски, стол улучшений |
+| `lamp_post`, `barrel`, `crate`, `rope_coil`, `bollard` | Мелкие предметы |
+
+```bash
+blender -b -P art/blender/port.py -- --render   # renders/port_preview.png, workshop_exterior.png, workshop_interior.png
+```
+
+Окна домов (`window_glow`) и фонари (`lantern_glass`) в игре светятся ночью.
