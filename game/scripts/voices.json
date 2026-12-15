@@ -1,0 +1,16 @@
+{
+  "_help": "Fill in voiceId for every character (ElevenLabs → Voices → copy Voice ID). A character with an empty voiceId is skipped. 'default' is used for characters that are not listed. stability 0.35–0.5 = more lively; style adds emotion.",
+  "model": "eleven_v3",
+  "sendLanguageCode": false,
+  "outputFormat": "mp3_44100_128",
+  "default": { "voiceId": "", "stability": 0.45, "similarityBoost": 0.8, "style": 0.3, "speed": 0.95 },
+  "characters": {
+    "alem":          { "voiceId": "", "note": "Алем, мальчик 4 года, звонкий радостный голос" },
+    "daulet":        { "voiceId": "", "note": "Дәулет, мальчик 6-7 лет" },
+    "sheber":        { "voiceId": "", "note": "Шебер-ата, добрый дедушка, тёплый низкий голос", "stability": 0.55, "speed": 0.9 },
+    "akzhan":        { "voiceId": "", "note": "Ақжан, крольчиха-девочка, нежный голос" },
+    "akzhan_granny": { "voiceId": "", "note": "Бабушка, мягкий голос", "stability": 0.55, "speed": 0.9 },
+    "maimyl":        { "voiceId": "", "note": "Обезьянка Максат, озорной весёлый голос" },
+    "tapqyr":        { "voiceId": "", "note": "Енотик Тапқыр, бодрый помощник" }
+  }
+}
