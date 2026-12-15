@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Game } from '../engine/game';
+import { useNav } from '../state/nav';
 
 /** Mounts the game world into the R3F canvas, runs it every frame and forwards input. */
 export function GameView({ game }: { game: Game }) {
@@ -52,7 +53,14 @@ export function GameView({ game }: { game: Game }) {
     return () => { removeEventListener('keydown', dn); removeEventListener('keyup', up); };
   }, [game]);
 
-  useFrame((state, dt) => game.update(dt, state.clock.elapsedTime + 12, camera as THREE.PerspectiveCamera));
+  const lastNav = useRef(0);
+  useFrame((state, dt) => {
+    game.update(dt, state.clock.elapsedTime + 12, camera as THREE.PerspectiveCamera);
+    if (state.clock.elapsedTime - lastNav.current > 0.1) {
+      lastNav.current = state.clock.elapsedTime;
+      useNav.getState().setNav(game.missionView.getNav(game.boat));
+    }
+  });
 
   return <primitive object={game.root} />;
 }

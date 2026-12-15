@@ -5,6 +5,7 @@ import { playVoice, stopVoice } from '../audio/voice';
 import { mission, missionsAt, levelFor, resident } from '../content';
 import type { MissionDef } from '../content/types';
 import { tx } from '../i18n';
+import { useNav } from '../state/nav';
 import { useGame } from '../state/store';
 import { CardPic, Portrait, Shell, Star } from './icons';
 
@@ -85,9 +86,10 @@ export function OfferDialog() {
   );
 }
 
-/** The current task at the top of the screen: its picture and how far along it is. */
+/** The current task at the top of the screen: its picture, progress and live compass arrow. */
 export function MissionChip() {
   const { active, showOffer } = useGame();
+  const nav = useNav((s) => s.nav);
   if (!active) return null;
   const def = mission(active.id);
   const step = def.steps[active.step];
@@ -99,6 +101,13 @@ export function MissionChip() {
         <b className="chip-count">{active.collected}/{step.count}</b>
       ) : (
         <span className="dots">{def.steps.map((_, i) => <i key={i} className={i < active.step ? 'on' : ''} />)}</span>
+      )}
+      {nav && (
+        <span className="nav-compass" aria-hidden="true">
+          <svg viewBox="0 0 24 24" style={{ transform: `rotate(${Math.round(nav.angleDeg)}deg)` }}>
+            <path d="M12 2 L19 19 L12 15 L5 19 Z" fill="#ff9800" stroke="#23304d" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+        </span>
       )}
     </button>
   );

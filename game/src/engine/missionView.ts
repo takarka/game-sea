@@ -38,6 +38,25 @@ function makeRing(r: number): THREE.Mesh {
   return m;
 }
 
+/** One glowing golden chevron on the water, pointing toward the goal (+Z in local space). */
+function makeChevron(): THREE.Mesh {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.9);
+  s.lineTo(0.75, -0.35);
+  s.lineTo(0.35, -0.35);
+  s.lineTo(0, 0.28);
+  s.lineTo(-0.35, -0.35);
+  s.lineTo(-0.75, -0.35);
+  s.closePath();
+  const geo = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({ color: '#ffd84d', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  m.renderOrder = 2;
+  return m;
+}
+
 /** A piece of litter: bottle or bag, with a soft glow ring so a child sees it can be picked up. */
 function makeTrash(kind: number): THREE.Group {
   const g = new THREE.Group();
@@ -92,6 +111,7 @@ export class MissionView {
   onCollect: (item: string) => void = () => {};
   private beacon = makeBeacon();
   private ring = makeRing(3.2);
+  private trail: THREE.Mesh[] = Array.from({ length: 6 }, () => makeChevron());
   private target: { x: number; z: number; island?: string } | null = null;
   private litter: Litter[] = [];
   private litterKey = '';
@@ -107,14 +127,24 @@ export class MissionView {
   constructor(private layouts: PortLayout[], private ground: HeightFn, private base: string) {
     this.beacon.visible = this.ring.visible = false;
     this.group.add(this.beacon, this.ring);
+    for (const c of this.trail) { c.visible = false; this.group.add(c); }
+  }
+
+  /** Screen-space direction (degrees, 0 = up, 90 = right) and distance in metres from boat to goal. */
+  getNav(boat: { x: number; z: number }): { angleDeg: number; distance: number } | null {
+    if (!this.target || !this.beacon.visible) return null;
+    const dx = this.target.x - boat.x;
+    const dz = this.target.z - boat.z;
+    return { angleDeg: (Math.atan2(dx, -dz) * 180) / Math.PI, distance: Math.hypot(dx, dz) };
   }
 
   /** The boat changed: move parcels and passengers into the new one. */
   attach(boatModel: THREE.Object3D, def: BoatDef) {
     this.boatModel = boatModel;
     this.boatDef = def;
+    this.crates.userData.skipPaint = true;
     boatModel.add(this.crates);
-    for (const a of this.aboard.values()) boatModel.add(a.root);
+    for (const a of this.aboard.values()) { a.root.userData.skipPaint = true; boatModel.add(a.root); }
     this.seatPassengers();
   }
 
@@ -242,6 +272,26 @@ export class MissionView {
       // far away: make the arrow bigger so it is seen from across the lagoon
       const far = Math.hypot(boat.x - this.target.x, boat.z - this.target.z);
       this.beacon.scale.setScalar(THREE.MathUtils.clamp(far / 35, 1, 2.2));
+
+      // glowing breadcrumb chevrons on the water from the boat toward the goal
+      const dx = this.target.x - boat.x, dz = this.target.z - boat.z;
+      const yaw = Math.atan2(dx, dz);
+      const start = (this.boatDef?.length ?? 4) * 0.7 + 2.5;
+      const step = 4.2;
+      this.trail.forEach((c, idx) => {
+        const d = start + idx * step;
+        if (far < 8 || d > far - 3.5) { c.visible = false; return; }
+        const px = boat.x + (dx / far) * d;
+        const pz = boat.z + (dz / far) * d;
+        c.visible = true;
+        c.position.set(px, waveHeight(px, pz, t) + 0.16, pz);
+        c.rotation.y = yaw;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4.5 - idx * 0.9);
+        c.scale.setScalar(0.85 + pulse * 0.25);
+        (c.material as THREE.MeshBasicMaterial).opacity = 0.4 + pulse * 0.5;
+      });
+    } else {
+      for (const c of this.trail) c.visible = false;
     }
     const reach = (this.boatDef?.beam ?? 2) / 2 + 1.6;
     for (const l of this.litter) {
