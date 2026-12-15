@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { soundscape } from '../audio/soundscape';
 import { stopVoice } from '../audio/voice';
 import { useGame } from '../state/store';
 import { island } from '../content';
@@ -11,13 +12,14 @@ import { CelebrationScreen, MissionChip, NoteBubble, OfferDialog, TaskBoard } fr
 
 export function Hud({ onLeave, onSwap, showHint }: { onLeave: () => void; onSwap: (id: BoatId) => void; showHint: boolean }) {
   const { t } = useTranslation();
-  const { shells, stars, lang, setLang, muted, setMuted, dockedAt, active, openWorkshop } = useGame();
+  const { shells, stars, lang, setLang, muted, setMuted, boat, dockedAt, active, openWorkshop } = useGame();
   const port = dockedAt ? island(dockedAt).port : null;
   const other: Lang = lang === 'kk' ? 'ru' : 'kk';
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
     if (next) stopVoice();
+    soundscape.syncPlayback();
   };
   return (
     <div className="hud">
@@ -26,6 +28,9 @@ export function Hud({ onLeave, onSwap, showHint }: { onLeave: () => void; onSwap
         <div className="pill" aria-label={t('stars')}><Star /><b>{stars}</b></div>
       </div>
       <div className="top-right">
+        <button className="sound" onClick={() => { soundscape.unlock(); soundscape.playHorn(boat); }} aria-label={t('horn')}>
+          📯
+        </button>
         <button className="sound" onClick={toggleSound} aria-label={muted ? t('soundOn') : t('soundOff')}>
           {muted ? '🔇' : '🔊'}
         </button>

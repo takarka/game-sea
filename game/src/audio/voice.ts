@@ -1,5 +1,6 @@
 import type { Lang } from '../content/types';
 import { useGame } from '../state/store';
+import { soundscape } from './soundscape';
 
 let current: HTMLAudioElement | null = null;
 
@@ -9,6 +10,7 @@ export function stopVoice(): void {
   current.pause();
   current.currentTime = 0;
   current = null;
+  soundscape.setDucked(false);
 }
 
 /** Play a spoken phrase from `public/voice/<lang>/<id>.mp3`. */
@@ -17,10 +19,13 @@ export function playVoice(id: string, lang: Lang): void {
   if (useGame.getState().muted || typeof Audio === 'undefined') return;
   const audio = new Audio(`${import.meta.env.BASE_URL}voice/${lang}/${id}.mp3`);
   current = audio;
-  audio.addEventListener('ended', () => {
-    if (current === audio) current = null;
-  });
-  audio.play().catch(() => {
-    if (current === audio) current = null;
-  });
+  soundscape.setDucked(true);
+  const done = () => {
+    if (current === audio) {
+      current = null;
+      soundscape.setDucked(false);
+    }
+  };
+  audio.addEventListener('ended', done);
+  audio.play().catch(done);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
 import { mission, missionsAt, levelFor, resident } from '../content';
 import type { MissionDef } from '../content/types';
@@ -139,6 +140,7 @@ export function CelebrationScreen() {
   const { celebration, lang, closeCelebration } = useGame();
   useEffect(() => {
     if (!celebration) return;
+    soundscape.playSfx('celebrate');
     playVoice(mission(celebration.missionId).done.id, lang);
     return stopVoice;
   }, [celebration?.missionId, lang]);
