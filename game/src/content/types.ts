@@ -1,0 +1,154 @@
+/**
+ * Content model of the game.
+ *
+ * Everything a designer adds — islands, animals, missions, boats, phrases — is plain data
+ * described by these types. Adding content means adding an object to one of the lists in
+ * this folder; the engine never needs to change for a new animal or a new mission.
+ * `validate.ts` checks every reference (run `npm run check-content`).
+ */
+
+export type Lang = 'kk' | 'ru';
+export const LANGS: Lang[] = ['kk', 'ru'];
+
+/** Text in every game language. */
+export type Text = Record<Lang, string>;
+
+/** A spoken line. `id` is also the audio file name: public/voice/<lang>/<id>.mp3 */
+export interface Phrase extends Text {
+  id: string;
+  /** Who says it (for the voice generator). Default: alem. */
+  speaker?: 'alem' | 'daulet' | 'sheber' | string;
+}
+
+export type BoatId = 'rowboat' | 'sailboat' | 'motorboat' | 'steamer' | 'ship';
+export type PortPiece =
+  | 'house_yellow' | 'house_blue' | 'house_white' | 'shop' | 'task_board' | 'workshop'
+  | 'lamp_post' | 'barrel' | 'crate' | 'rope_coil' | 'bollard';
+
+/** Colours a 4-year-old knows; used for parcels and paint. */
+export type KidColor = 'red' | 'blue' | 'yellow' | 'green' | 'orange' | 'purple' | 'pink' | 'white';
+
+export interface BoatDef {
+  id: BoatId;
+  name: Text;
+  /** GLB in public/models/, built by art/blender/*.py (bow along +X, waterline at 0). */
+  model: string;
+  scale: number;
+  /** Rough hull length in metres (after scale): buoyancy sampling, wake, camera distance. */
+  length: number;
+  beam: number;
+  maxSpeed: number;   // m/s
+  accel: number;      // m/s²
+  turnRate: number;   // rad/s at full speed
+  passengers: number;
+  cargo: number;
+  /** Captain level that unlocks the boat. */
+  level: number;
+  price: number;      // shells
+  /** Seats in model space (metres, before scale): [x, y, z, yaw]. */
+  captainSeat: [number, number, number, number];
+  helperSeat: [number, number, number, number];
+}
+
+export interface ZoneDef {
+  id: string;
+  name: Text;
+  /** Circle the boat can sail in; a soft current turns the boat back at the edge. */
+  center: [number, number];
+  radius: number;
+  minBoat: BoatId;
+  minLevel: number;
+  /** Wave strength multiplier for this zone (1 = lagoon). */
+  waves: number;
+}
+
+export type Species =
+  | 'rabbit' | 'monkey' | 'panda' | 'turtle' | 'penguin' | 'polar_bear' | 'raccoon' | 'otter' | 'human';
+
+export interface ResidentDef {
+  id: string;
+  name: Text;
+  species: Species;
+  /** GLB in public/models/characters/ when ready; until then a coloured placeholder is drawn. */
+  model?: string;
+  color: string;
+  /** Home island. */
+  home: string;
+  greeting: Phrase;
+}
+
+export interface BuildingSlot {
+  piece: PortPiece;
+  /** Metres along the shore (right of the pier, looking at the island from the sea). */
+  along: number;
+  /** Metres inland from the shoreline. */
+  back: number;
+  /** Extra yaw in degrees (0 = front faces the sea). */
+  rot?: number;
+}
+
+export interface PortDef {
+  name: Text;
+  /** Direction from the island centre to the pier, degrees (0 = +X, 90 = −Z / "north"). */
+  facing: number;
+  pierLength: number; // number of 4 m pier sections
+  buildings: BuildingSlot[];
+  hasWorkshop: boolean;
+  hasShop: boolean;
+}
+
+export interface IslandDef {
+  id: string;
+  name: Text;
+  zone: string;
+  x: number;
+  z: number;
+  radius: number;
+  height: number;
+  seed: number;
+  trees: number;
+  /** Tree look: leafy, pine, palm. */
+  flora?: 'leafy' | 'pine' | 'palm' | 'mixed';
+  port?: PortDef;
+}
+
+/* ---------------------------------------------------------------- missions */
+
+export interface ParcelSpec { color: KidColor; count: number }
+
+/**
+ * A mission is a list of steps done in order. Each step is a small building block:
+ * "take → bring → give", "find → collect", "do in the workshop".
+ * New step types are added in `missions/engine.ts` (one `case` each).
+ */
+export type MissionStep =
+  | { type: 'board_passenger'; resident: string; at: string }
+  | { type: 'drop_passenger'; resident: string; at: string }
+  | { type: 'load_parcels'; parcels: ParcelSpec[]; at: string }
+  | { type: 'unload_parcels'; at: string }
+  | { type: 'collect'; item: 'trash' | 'ball' | 'bottle'; count: number; area: { x: number; z: number; r: number } }
+  | { type: 'visit'; at: string };
+
+export interface MissionDef {
+  id: string;
+  title: Text;
+  /** Resident who asks for help (shown on the task card). */
+  giver: string;
+  /** Island where the mission is offered on the task board. */
+  board: string;
+  zone: string;
+  minLevel: number;
+  repeatable: boolean;
+  reward: { shells: number; stars: 1 | 2 | 3 };
+  /** Picture on the task card, e.g. ['rabbit', 'arrow', 'island:banana']. */
+  card: string[];
+  intro: Phrase;
+  done: Phrase;
+  steps: MissionStep[];
+}
+
+export interface LevelDef {
+  level: number;
+  stars: number; // total stars needed
+  unlocks: Text;
+}

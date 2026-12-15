@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest';
+import { stepBoat, steerTo, dockAssist, type BoatState } from './boat';
+import { boat, zone, ISLANDS, island } from '../content';
+import { makeTerrain } from './terrain';
+import { layoutPort } from './ports';
+
+const def = boat('rowboat');
+const ground = makeTerrain(ISLANDS);
+const layouts = ISLANDS.filter((i) => i.port).map((i) => layoutPort(i, ground, def.beam));
+const world = { ground, obstacles: layouts.flatMap((l) => l.obstacles), zone: zone('lagoon') };
+
+describe('boat', () => {
+  it('sails to a tapped point and stops there', () => {
+    let s: BoatState = { x: 0, z: -60, yaw: 0, speed: 0, yawRate: 0 };
+    const target = { x: 30, z: -50 };
+    for (let i = 0; i < 60 * 40; i++) s = stepBoat(s, steerTo(s, target.x, target.z, def), def, 1 / 60, world);
+    expect(Math.hypot(s.x - target.x, s.z - target.z)).toBeLessThan(def.length);
+    expect(Math.abs(s.speed)).toBeLessThan(0.5);
+  });
+
+  it('never drives onto an island', () => {
+    const home = island('home');
+    let s: BoatState = { x: home.x, z: home.z - 45, yaw: Math.PI / 2 + Math.PI, speed: 0, yawRate: 0 }; // heading +Z, towards the island
+    for (let i = 0; i < 60 * 30; i++) s = stepBoat(s, { throttle: 1, steer: 0 }, def, 1 / 60, world);
+    expect(ground(s.x, s.z)).toBeLessThan(-0.3);
+  });
+
+  it('stays inside the zone', () => {
+    let s: BoatState = { x: 0, z: -20, yaw: 0, speed: 0, yawRate: 0 };
+    for (let i = 0; i < 60 * 120; i++) s = stepBoat(s, { throttle: 1, steer: 0 }, def, 1 / 60, world);
+    const z = zone('lagoon');
+    expect(Math.hypot(s.x - z.center[0], s.z - z.center[1])).toBeLessThanOrEqual(z.radius + 0.01);
+  });
+
+  it('every port has a mooring spot in open water', () => {
+    for (const l of layouts) expect(ground(l.dock.x, l.dock.z), l.island).toBeLessThan(-0.5);
+  });
+
+  it('docking magnet brings the boat to the mooring spot', () => {
+    const d = layouts[0].dock;
+    let s: BoatState = { x: d.x + 4, z: d.z + 3, yaw: d.yaw + 0.8, speed: 1, yawRate: 0 };
+    let moored = false;
+    for (let i = 0; i < 60 * 6 && !moored; i++) ({ s, moored } = dockAssist(s, d, 1 / 60));
+    expect(moored).toBe(true);
+  });
+});

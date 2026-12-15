@@ -1,0 +1,340 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { ISLANDS, RESIDENTS, boat as boatDef, zone as zoneDef } from '../content';
+import type { BoatId, IslandDef } from '../content/types';
+import { PRESETS, type Preset } from './presets';
+import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
+import { layoutPort, withPads, flattenAt, type PortLayout, type V2 } from './ports';
+import { makeWaterMaterial, makeSkyMaterial } from './water';
+import { waveHeight } from './waves';
+import { stepBoat, steerTo, dockAssist, forward, type BoatState, type Controls, type World } from './boat';
+import { captain, helper, residentFigure, buoy, marker } from './figures';
+import { mulberry } from './noise';
+
+export interface Quality { waterSize: number; waterSegments: number; shadowMap: number; post: boolean; dpr: number }
+export const QUALITY: Record<'low' | 'high', Quality> = {
+  low: { waterSize: 220, waterSegments: 150, shadowMap: 1024, post: false, dpr: 1.5 },
+  high: { waterSize: 320, waterSegments: 260, shadowMap: 2048, post: true, dpr: 2 },
+};
+
+export interface GameCallbacks {
+  onDock?: (island: string) => void;
+  onLeave?: (island: string) => void;
+}
+
+const loader = new GLTFLoader();
+const gltfCache = new Map<string, Promise<THREE.Group>>();
+function loadModel(url: string): Promise<THREE.Group> {
+  if (!gltfCache.has(url)) gltfCache.set(url, loader.loadAsync(url).then((g) => g.scene));
+  return gltfCache.get(url)!.then((s) => s.clone(true));
+}
+function prepare(model: THREE.Object3D, night: boolean) {
+  model.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true; m.receiveShadow = true;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (mat.name === 'lantern_glass') mat.emissiveIntensity = night ? 3 : 0.15;
+    if (mat.name === 'window_glow') { mat.emissiveIntensity = night ? 2.5 : 0; if (!night) mat.color.set('#3d6f96'); }
+  });
+}
+
+/**
+ * The game world: builds the scene from content data and runs the simulation each frame.
+ * React only mounts `root` and forwards input; no React re-render happens per frame.
+ */
+export class Game {
+  readonly root = new THREE.Group();
+  readonly P: Preset;
+  readonly ground: HeightFn;
+  readonly layouts: PortLayout[];
+  readonly world: World;
+  boatId: BoatId;
+  boat: BoatState;
+  destination: V2 | null = null;
+  keys = { up: false, down: false, left: false, right: false };
+  docking: PortLayout | null = null;
+  dockedAt: string | null = null;
+  private dockCooldown = 0;
+  private boatObj = new THREE.Group();
+  private boatModel: THREE.Object3D | null = null;
+  private oars: THREE.Object3D[] = [];
+  private oarPhase = 0;
+  private crew: { captain: THREE.Group; helper: THREE.Group } = { captain: captain(), helper: helper() };
+  private water: THREE.Mesh;
+  private waterMat: THREE.ShaderMaterial;
+  private sun: THREE.DirectionalLight;
+  private marker = marker();
+  private floaters: { obj: THREE.Object3D; x: number; z: number; size: number; sink: number; yaw: number }[] = [];
+  private gulls = new THREE.Group();
+  private camTarget = new THREE.Vector3();
+  private camPos = new THREE.Vector3();
+  private lean = 0;
+  private wake = 0;
+  private callbacks: GameCallbacks;
+
+  constructor(zoneId: string, boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
+    this.P = PRESETS.morning as Preset;
+    this.callbacks = callbacks;
+    const zone = zoneDef(zoneId);
+    const islands = ISLANDS.filter((i) => i.zone === zoneId);
+    const raw = makeTerrain(islands);
+    this.boatId = boatId;
+    const def = boatDef(boatId);
+    this.layouts = islands.filter((i) => i.port).map((i) => layoutPort(i, raw, def.beam));
+    const pads = this.layouts.flatMap((l) => l.pads);
+    this.ground = withPads(raw, pads);
+    this.world = { ground: this.ground, obstacles: this.layouts.flatMap((l) => l.obstacles), zone };
+
+    // land + trees
+    for (const is of islands) this.root.add(buildIslandMesh(is, raw, (x, z, y) => flattenAt(x, z, y, pads)));
+    const avoid = [
+      ...pads.map((p) => ({ x: p.x, z: p.z, r: p.r + 1.5 })),
+      ...this.layouts.map((l) => ({ x: l.shore.x, z: l.shore.z, r: 6 })),
+    ];
+    this.root.add(buildFlora(islands, this.ground, avoid));
+
+    // sky, water, light
+    const P = this.P;
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), makeSkyMaterial(P));
+    sky.frustumCulled = false; sky.renderOrder = -1; this.root.add(sky);
+    const depth = buildDepthTexture(zone, this.ground);
+    this.waterMat = makeWaterMaterial(depth, P);
+    this.water = new THREE.Mesh(new THREE.PlaneGeometry(q.waterSize, q.waterSize, q.waterSegments, q.waterSegments).rotateX(-Math.PI / 2), this.waterMat);
+    this.water.frustumCulled = false;
+    this.root.add(this.water);
+    this.root.add(new THREE.HemisphereLight(P.hemiSky, P.hemiGround, P.hemiIntensity));
+    this.sun = new THREE.DirectionalLight(P.sunColor, P.sunIntensity);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(q.shadowMap, q.shadowMap);
+    Object.assign(this.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
+    this.root.add(this.sun, this.sun.target);
+    const sunDir = new THREE.Vector3(0.55, 0.5, 0.65).normalize();
+    this.sun.userData.dir = sunDir;
+    this.waterMat.uniforms.uSunDir.value.copy(sunDir);
+    (sky.material as THREE.ShaderMaterial).uniforms.uSunDir.value.copy(sunDir);
+
+    // boat
+    const home = this.layouts[0];
+    // the game starts moored at the home port (GDD §14: "Morning in Port Start")
+    this.boat = { x: home.dock.x, z: home.dock.z, yaw: home.dock.yaw, speed: 0, yawRate: 0 };
+    this.dockedAt = home.island;
+    this.root.add(this.boatObj);
+    this.marker.visible = false;
+    this.root.add(this.marker);
+
+    // buoys mark the way out of each port
+    for (const l of this.layouts) {
+      for (const s of [-1, 1]) {
+        const b = buoy(s < 0 ? '#e2483a' : '#ffffff');
+        const x = l.pierEnd.x + l.fwd.x * 9 + l.right.x * s * 5, z = l.pierEnd.z + l.fwd.z * 9 + l.right.z * s * 5;
+        this.root.add(b);
+        this.floaters.push({ obj: b, x, z, size: 0.3, sink: 0.1, yaw: s });
+      }
+    }
+    this.buildGulls();
+  }
+
+  /** Loads GLB models (boat, port pieces). Placeholders stay until the models arrive. */
+  async load(): Promise<void> {
+    const base = import.meta.env.BASE_URL;
+    await Promise.all([this.setBoat(this.boatId), ...this.layouts.map((l) => this.buildPort(l, base))]);
+  }
+
+  async setBoat(id: BoatId) {
+    const def = boatDef(id);
+    const model = await loadModel(import.meta.env.BASE_URL + def.model);
+    prepare(model, false);
+    if (this.boatModel) this.boatObj.remove(this.boatModel);
+    const holder = new THREE.Group();
+    model.scale.setScalar(def.scale);
+    holder.add(model);
+    const seat = (fig: THREE.Group, s: [number, number, number, number], scale: number) => {
+      fig.position.set(s[0], s[1], s[2]); fig.rotation.y = s[3]; fig.scale.setScalar(scale); model.add(fig);
+    };
+    seat(this.crew.captain, def.captainSeat, 0.85 / def.scale * 1.25);
+    seat(this.crew.helper, def.helperSeat, 0.85 / def.scale * 1.25);
+    this.oars = [];
+    model.traverse((o) => { if (/^Oar_/.test(o.name)) { o.userData.base = o.rotation.clone(); this.oars.push(o); } });
+    this.boatModel = holder;
+    this.boatObj.add(holder);
+    this.boatId = id;
+    this.waterMat.uniforms.uHull.value.set(def.length / 2, def.beam / 2);
+  }
+
+  private async buildPort(l: PortLayout, base: string) {
+    const isl = ISLANDS.find((i) => i.id === l.island) as IslandDef;
+    const group = new THREE.Group();
+    group.name = `port:${l.island}`;
+    await Promise.all(l.pieces.map(async (p) => {
+      const m = await loadModel(`${base}models/port/${p.piece}.glb`);
+      prepare(m, false);
+      m.position.set(p.x, p.y, p.z);
+      m.rotation.y = p.yaw;
+      group.add(m);
+    }));
+    // islanders wait on the pier end
+    const locals = RESIDENTS.filter((r) => r.home === isl.id);
+    locals.forEach((r, k) => {
+      const f = residentFigure(r);
+      const along = (k - (locals.length - 1) / 2) * 1.1;
+      f.position.set(l.pierEnd.x + l.right.x * along - l.fwd.x * 1.0, 1.0, l.pierEnd.z + l.right.z * along - l.fwd.z * 1.0);
+      f.rotation.y = Math.atan2(-l.fwd.z, l.fwd.x); // face the sea
+      f.scale.setScalar(0.85);
+      f.userData.bob = k * 1.7;
+      f.name = `resident:${r.id}`;
+      group.add(f);
+    });
+    this.root.add(group);
+  }
+
+  private buildGulls() {
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, flatShading: true });
+    const rnd = mulberry(5);
+    for (let i = 0; i < 6; i++) {
+      const w = new THREE.Group();
+      for (const s of [-1, 1]) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(s * 0.9, 0.25); sh.lineTo(s * 0.5, -0.05);
+        const wing = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); wing.rotation.x = -Math.PI / 2 + 0.3; w.add(wing);
+      }
+      w.userData = { r: 8 + rnd() * 14, h: 8 + rnd() * 5, sp: 0.15 + rnd() * 0.2, ph: rnd() * 6.28 };
+      this.gulls.add(w);
+    }
+    this.root.add(this.gulls);
+  }
+
+  /**
+   * Tap / click: on the sea — sail there; on an island or a pier — sail to that island's port.
+   * A 4-year-old taps on the house they want to visit, not on the water next to it.
+   */
+  setDestination(x: number, z: number) {
+    if (this.ground(x, z) > -0.4 || this.layouts.some((l) => Math.hypot(l.pierEnd.x - x, l.pierEnd.z - z) < 6)) {
+      const near = this.layouts
+        .map((l) => ({ l, d: Math.min(Math.hypot(l.pierEnd.x - x, l.pierEnd.z - z), Math.hypot(l.shore.x - x, l.shore.z - z) + 4) }))
+        .sort((a, b) => a.d - b.d)[0];
+      const isl = ISLANDS.find((i) => near && i.id === near.l.island);
+      if (near && isl && Math.hypot(isl.x - x, isl.z - z) < isl.radius * 1.6) {
+        if (this.dockedAt === near.l.island) return;
+        x = near.l.dock.x + near.l.fwd.x * 2; z = near.l.dock.z + near.l.fwd.z * 2;
+      } else return; // islet without a port: ignore
+    }
+    this.destination = { x, z };
+    this.marker.position.set(x, 0.15, z);
+    this.marker.visible = true;
+  }
+
+  private controls(): Controls {
+    const k = this.keys;
+    if (k.up || k.down || k.left || k.right) {
+      this.destination = null; this.marker.visible = false;
+      return { throttle: (k.up ? 1 : 0) - (k.down ? 0.5 : 0), steer: (k.left ? 1 : 0) - (k.right ? 1 : 0) };
+    }
+    if (this.destination) {
+      const def = boatDef(this.boatId);
+      const c = steerTo(this.boat, this.destination.x, this.destination.z, def);
+      if (c.throttle === 0) { this.destination = null; this.marker.visible = false; }
+      return c;
+    }
+    return { throttle: 0, steer: 0 };
+  }
+
+  get wantsToMove() {
+    const k = this.keys;
+    return !!this.destination || k.up || k.down || k.left || k.right;
+  }
+
+  update(dt: number, t: number, camera: THREE.PerspectiveCamera) {
+    dt = Math.min(dt, 1 / 20);
+    const def = boatDef(this.boatId);
+    this.dockCooldown = Math.max(0, this.dockCooldown - dt);
+
+    // --- docking / undocking
+    if (this.dockedAt && this.wantsToMove) {
+      this.callbacks.onLeave?.(this.dockedAt);
+      this.dockedAt = null; this.docking = null; this.dockCooldown = 4;
+    }
+    if (!this.docking && !this.dockedAt && this.dockCooldown === 0) {
+      for (const l of this.layouts) {
+        const d = Math.hypot(l.dock.x - this.boat.x, l.dock.z - this.boat.z);
+        if (d < def.length * 1.4 + 3) { this.docking = l; this.destination = null; this.marker.visible = false; break; }
+      }
+    }
+    if (this.docking && !this.dockedAt) {
+      if (this.wantsToMove) { this.docking = null; this.dockCooldown = 3; }
+      else {
+        const { s, moored } = dockAssist(this.boat, this.docking.dock, dt);
+        this.boat = s;
+        if (moored) { this.dockedAt = this.docking.island; this.callbacks.onDock?.(this.dockedAt); }
+      }
+    } else if (!this.dockedAt) {
+      this.boat = stepBoat(this.boat, this.controls(), def, dt, this.world);
+    }
+
+    // --- float on the waves (same Gerstner function as the shader)
+    const b = this.boat, f = forward(b.yaw), side = { x: -f.z, z: f.x };
+    const L = def.length * 0.42, W = def.beam * 0.4;
+    const hF = waveHeight(b.x + f.x * L, b.z + f.z * L, t), hB = waveHeight(b.x - f.x * L, b.z - f.z * L, t);
+    const hL = waveHeight(b.x + side.x * W, b.z + side.z * W, t), hR = waveHeight(b.x - side.x * W, b.z - side.z * W, t);
+    const targetLean = -b.yawRate * b.speed * 0.05;
+    this.lean += (targetLean - this.lean) * Math.min(1, dt * 3);
+    const o = this.boatObj;
+    o.position.set(b.x, (hF + hB + hL + hR) / 4 + 0.05, b.z);
+    o.rotation.order = 'YXZ';
+    o.rotation.set(Math.atan2(hR - hL, W * 2) * 0.8 + this.lean, b.yaw, Math.atan2(hF - hB, L * 2) * 0.8);
+
+    // --- rowing and crew
+    const moving = Math.abs(b.speed) > 0.2;
+    this.oarPhase += dt * (moving ? 3.2 : 0.8);
+    for (const oar of this.oars) {
+      const base = oar.userData.base as THREE.Euler;
+      const s = Math.sign(oar.position.z || 1);
+      oar.rotation.set(base.x + Math.cos(this.oarPhase) * 0.08 * (moving ? 1 : 0.3), base.y + s * Math.sin(this.oarPhase) * (moving ? 0.45 : 0.08), base.z);
+    }
+    const helperFig = this.crew.helper;
+    helperFig.rotation.z = Math.sin(t * 2.2) * 0.05;
+    const arm = helperFig.getObjectByName('ArmR');
+    if (arm) arm.rotation.x = this.destination ? -2.2 + Math.sin(t * 3) * 0.15 : 0.5 + Math.sin(t * 1.5) * 0.1;
+
+    // --- wake
+    const wantWake = Math.min(1, Math.abs(b.speed) / def.maxSpeed * 1.3);
+    this.wake += (wantWake - this.wake) * Math.min(1, dt * 2);
+    const u = this.waterMat.uniforms;
+    u.uTime.value = t;
+    u.uBoatPos.value.set(b.x, b.z);
+    u.uBoatDir.value.set(f.x, f.z);
+    u.uWake.value = this.wake;
+
+    // --- other floating things, islanders, gulls
+    for (const fl of this.floaters) {
+      fl.obj.position.set(fl.x, waveHeight(fl.x, fl.z, t) - fl.sink, fl.z);
+      fl.obj.rotation.set(Math.sin(t * 1.3 + fl.yaw) * 0.12, fl.yaw, Math.cos(t * 1.1 + fl.yaw) * 0.12);
+    }
+    this.root.traverse((ob) => { if (ob.name.startsWith('resident:')) ob.position.y = 1.0 + Math.abs(Math.sin(t * 2 + ob.userData.bob)) * (this.dockedAt ? 0.18 : 0.04); });
+    this.gulls.children.forEach((g, i) => {
+      const d = g.userData; const a = t * d.sp + d.ph;
+      g.position.set(b.x + Math.cos(a) * d.r, d.h + Math.sin(t + i) * 0.5, b.z + Math.sin(a) * d.r);
+      g.rotation.y = -a;
+      g.children.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * Math.sin(t * 4 + i) * 0.35; });
+    });
+    this.marker.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+
+    // --- camera follows the boat from a fixed, kid-readable angle
+    const zoom = Math.sqrt(def.length / 5.3);
+    const look = new THREE.Vector3(b.x + f.x * b.speed * 0.8, 0.8, b.z + f.z * b.speed * 0.8);
+    const want = look.clone().add(new THREE.Vector3(0, 12.5 * zoom, 20 * zoom));
+    const k = 1 - Math.exp(-dt * 2.5);
+    if (this.camPos.lengthSq() === 0) { this.camPos.copy(want); this.camTarget.copy(look); }
+    this.camPos.lerp(want, k); this.camTarget.lerp(look, k);
+    camera.position.copy(this.camPos);
+    camera.lookAt(this.camTarget);
+
+    // water follows the camera, snapped to its grid so the waves do not "swim"
+    const cell = this.q.waterSize / this.q.waterSegments;
+    this.water.position.set(Math.round(this.camTarget.x / cell) * cell, 0, Math.round(this.camTarget.z / cell) * cell);
+    // sun shadow box follows the boat
+    const sd = this.sun.userData.dir as THREE.Vector3;
+    this.sun.target.position.set(b.x, 0, b.z);
+    this.sun.position.set(b.x + sd.x * 80, sd.y * 80, b.z + sd.z * 80);
+  }
+}
