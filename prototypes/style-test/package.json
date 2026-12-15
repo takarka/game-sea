@@ -1,0 +1,14 @@
+{
+  "name": "style-test",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "shots": "node shoot.cjs http://localhost:5173/ ./shots"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.170.0",
+    "vite": "^5.4.21"
+  },
+  "private": true
+}
