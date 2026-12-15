@@ -192,3 +192,19 @@ stylized cartoon red crab, big friendly eyes on stalks, round claws, game-ready
 | Енот, Ақжан, 3 жителя: концепт + 3D | ~12 |
 
 Тарифа Pro на 1 месяц хватает с большим запасом. Делать в таком порядке: **Дәулет → Көбік → Шебер-ата → Ақжан → остальные.**
+
+---
+
+## 9. Сделано в Tripo3D (15.12.2026)
+
+Персонажи сделаны в Tripo через MCP (HD v3.1, Text to 3D). Превью: `art/renders/characters/`.
+
+| Герой | Модель в Tripo Studio | Статус |
+|---|---|---|
+| Дәулет (вариант 2) | «cheerful Kazakh boy sea captain…» + версия со скелетом (rig, biped) | ✅ готов, скелет есть |
+| Көбік | «adorable baby Caspian seal pup…» | ✅ готов |
+| Шебер-ата | «kind old walrus craftsman grandpa…» | ✅ готов, скелета пока нет |
+
+Дәулет (вариант 1) отклонён: свисток во рту, зелёный отлив на лице и фуражке.
+На текущем тарифе через MCP недоступны экспорт моделей и Smart Mesh. Анимация через MCP не успела к сроку на сервере.
+GLB нужно скачать вручную из Tripo Studio в `art/meshy_raw/`, а дальше — чистка в Blender (раздел 7).
