@@ -54,7 +54,7 @@ export default function App() {
       >
         <GameView game={game} />
       </Canvas>
-      {loaded ? <Hud onLeave={leave} showHint={!sailed} /> : <div className="loading"><div className="boat-icon">⛵</div>{t('loading')}</div>}
+      {loaded ? <Hud onLeave={leave} onSwap={(id) => { void game.swapBoat(id); }} showHint={!sailed} /> : <div className="loading"><div className="boat-icon">⛵</div>{t('loading')}</div>}
     </>
   );
 }

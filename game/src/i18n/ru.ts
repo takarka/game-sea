@@ -25,4 +25,11 @@ export const ru: Record<keyof typeof kk, string> = {
   wellDone: 'Молодец, капитан!',
   hooray: 'Ура!',
   levelUp: 'Новый уровень: {{level}}!',
+  workshop: 'Мастерская',
+  buy: 'Купить',
+  choose: 'Выбрать',
+  inUse: 'Плывём на этой лодке',
+  owned: 'Моя лодка',
+  level: 'Уровень',
+  close: 'Закрыть',
 };

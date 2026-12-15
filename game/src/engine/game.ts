@@ -4,7 +4,7 @@ import { ISLANDS, RESIDENTS, boat as boatDef, zone as zoneDef } from '../content
 import type { BoatId, IslandDef } from '../content/types';
 import { PRESETS, type Preset } from './presets';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
-import { layoutPort, withPads, flattenAt, type PortLayout, type V2 } from './ports';
+import { layoutPort, withPads, flattenAt, dockFor, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
 import { waveHeight } from './waves';
 import { stepBoat, steerTo, dockAssist, forward, type BoatState, type Controls, type World } from './boat';
@@ -133,6 +133,8 @@ export class Game {
     // the game starts moored at the home port (GDD §14: "Morning in Port Start")
     this.boat = { x: home.dock.x, z: home.dock.z, yaw: home.dock.yaw, speed: 0, yawRate: 0 };
     this.dockedAt = home.island;
+    this.moveDocks();
+    this.boat = { ...this.boat, x: home.dock.x, z: home.dock.z };
     this.root.add(this.boatObj);
     this.marker.visible = false;
     this.root.add(this.marker);
@@ -160,6 +162,19 @@ export class Game {
     await Promise.all([this.setBoat(this.boatId), ...this.layouts.map((l) => this.buildPort(l, base))]);
   }
 
+  /** Each boat moors differently: wide and long boats need a different spot beside the pier. */
+  private moveDocks() {
+    const def = boatDef(this.boatId);
+    for (const l of this.layouts) l.dock = dockFor(l, def);
+  }
+
+  /** Workshop: put another boat into the water at the pier where the boat stands. */
+  async swapBoat(id: BoatId) {
+    await this.setBoat(id);
+    const l = this.layouts.find((x) => x.island === this.dockedAt);
+    if (l) this.boat = { x: l.dock.x, z: l.dock.z, yaw: l.dock.yaw, speed: 0, yawRate: 0 };
+  }
+
   async setBoat(id: BoatId) {
     const def = boatDef(id);
     const model = await loadModel(import.meta.env.BASE_URL + def.model);
@@ -185,6 +200,7 @@ export class Game {
     this.boatModel = holder;
     this.boatObj.add(holder);
     this.boatId = id;
+    this.moveDocks();
     this.waterMat.uniforms.uHull.value.set(def.length / 2, def.beam / 2);
   }
 

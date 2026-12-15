@@ -1,6 +1,7 @@
 import type { IslandDef, MissionDef, Phrase, Text } from './types';
 import { LANGS } from './types';
 import { BOATS, ZONES, ISLANDS, RESIDENTS, MISSIONS, LEVELS } from './index';
+import { WORKSHOP_PHRASES } from './workshop';
 
 /** Checks all content for broken references and missing translations. Returns a list of problems. */
 export function validateContent(): string[] {
@@ -75,6 +76,12 @@ export function validateContent(): string[] {
     if (parcels) err(`${w}: parcels never unloaded`);
     if (m.reward.shells < 0 || m.reward.shells > 20) err(`${w}: reward should be 0–20 shells (kids count to 20)`);
   });
+  phrases.push(...Object.values(WORKSHOP_PHRASES));
+  BOATS.forEach((b, k) => {
+    if (k && b.price <= BOATS[k - 1].price) err(`boat ${b.id}: price must grow`);
+    if (k && b.level < BOATS[k - 1].level) err(`boat ${b.id}: level must not drop`);
+    if (b.level > LEVELS[LEVELS.length - 1].level) err(`boat ${b.id}: level ${b.level} does not exist`);
+  });
   unique('phrase', phrases.map((p) => p.id));
   phrases.forEach((p) => text(`phrase ${p.id}`, p));
   LEVELS.forEach((l, k) => { if (k && l.stars <= LEVELS[k - 1].stars) err(`level ${l.level}: stars must grow`); });
@@ -83,5 +90,5 @@ export function validateContent(): string[] {
 
 /** All spoken phrases (for the voice generator). */
 export function allPhrases(): Phrase[] {
-  return [...RESIDENTS.map((r) => r.greeting), ...MISSIONS.flatMap((m) => [m.intro, m.done])];
+  return [...RESIDENTS.map((r) => r.greeting), ...MISSIONS.flatMap((m) => [m.intro, m.done]), ...Object.values(WORKSHOP_PHRASES)];
 }

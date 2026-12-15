@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BoatId, Lang, MissionStep } from '../content/types';
-import { mission, levelFor } from '../content';
+import { mission, levelFor, boat as boatDef } from '../content';
 import { progress, startMission, type GameEvent, type MissionRun } from '../engine/missions';
 
 /**
@@ -47,6 +47,11 @@ interface Store extends SaveData, Session {
   /** Something happened in the world. */
   event: (ev: GameEvent) => void;
   closeCelebration: () => void;
+  workshop: boolean;
+  openWorkshop: (open: boolean) => void;
+  /** Buy a boat in the workshop (enough shells and level) and sail it right away. */
+  buyBoat: (id: BoatId) => 'ok' | 'shells' | 'level' | 'owned';
+  selectBoat: (id: BoatId) => void;
 }
 
 let noteKey = 0;
@@ -66,9 +71,10 @@ export const useGame = create<Store>()(
       offer: null,
       note: null,
       celebration: null,
+      workshop: false,
       setLang: (lang) => set({ lang }),
       setDocked: (dockedAt) => {
-        set({ dockedAt, offer: null });
+        set({ dockedAt, offer: null, workshop: false });
         if (dockedAt) get().event({ type: 'docked', island: dockedAt });
       },
       setLoaded: () => set({ loaded: true }),
@@ -107,6 +113,16 @@ export const useGame = create<Store>()(
         });
       },
       closeCelebration: () => set({ celebration: null }),
+      openWorkshop: (workshop) => set({ workshop }),
+      buyBoat: (id) => {
+        const s = get(), def = boatDef(id);
+        if (s.boats.includes(id)) return 'owned';
+        if (levelFor(s.stars) < def.level) return 'level';
+        if (s.shells < def.price) return 'shells';
+        set({ shells: s.shells - def.price, boats: [...s.boats, id], boat: id });
+        return 'ok';
+      },
+      selectBoat: (id) => { if (get().boats.includes(id)) set({ boat: id }); },
     }),
     {
       name: 'kapitan-daulet-save',

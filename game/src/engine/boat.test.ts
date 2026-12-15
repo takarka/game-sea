@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { stepBoat, steerTo, dockAssist, type BoatState } from './boat';
-import { boat, zone, ISLANDS, island } from '../content';
+import { boat, zone, ISLANDS, island, BOATS } from '../content';
 import { makeTerrain } from './terrain';
-import { layoutPort } from './ports';
+import { layoutPort, dockFor } from './ports';
 
 const def = boat('rowboat');
 const ground = makeTerrain(ISLANDS);
@@ -34,6 +34,19 @@ describe('boat', () => {
 
   it('every port has a mooring spot in open water', () => {
     for (const l of layouts) expect(ground(l.dock.x, l.dock.z), l.island).toBeLessThan(-0.5);
+  });
+
+  it('every boat can moor at every port: whole hull in open water, clear of the pier', () => {
+    for (const b of BOATS) for (const l of layouts) {
+      const d = dockFor(l, b);
+      const f = l.fwd;
+      for (const k of [-0.5, 0, 0.5]) {
+        const x = d.x + f.x * b.length * k, z = d.z + f.z * b.length * k;
+        expect(ground(x, z), `${b.id} at ${l.island} (${k})`).toBeLessThan(-0.3);
+      }
+      // the pier end is a disc; the boat centre must be outside it by half the beam
+      expect(Math.hypot(d.x - l.pierEnd.x, d.z - l.pierEnd.z), `${b.id} at ${l.island}`).toBeGreaterThan(2.3 + b.beam / 2);
+    }
   });
 
   it('docking magnet brings the boat to the mooring spot', () => {

@@ -4,11 +4,13 @@ import { island } from '../content';
 import { tx } from '../i18n';
 import type { Lang } from '../content/types';
 import { Shell, Star } from './icons';
+import { Workshop } from './Workshop';
+import type { BoatId } from '../content/types';
 import { CelebrationScreen, MissionChip, NoteBubble, OfferDialog, TaskBoard } from './Missions';
 
-export function Hud({ onLeave, showHint }: { onLeave: () => void; showHint: boolean }) {
+export function Hud({ onLeave, onSwap, showHint }: { onLeave: () => void; onSwap: (id: BoatId) => void; showHint: boolean }) {
   const { t } = useTranslation();
-  const { shells, stars, lang, setLang, dockedAt, active } = useGame();
+  const { shells, stars, lang, setLang, dockedAt, active, openWorkshop } = useGame();
   const port = dockedAt ? island(dockedAt).port : null;
   const other: Lang = lang === 'kk' ? 'ru' : 'kk';
   return (
@@ -26,11 +28,15 @@ export function Hud({ onLeave, showHint }: { onLeave: () => void; showHint: bool
         <div className="port-card">
           <div className="port-name">⚓ {tx(port.name, lang)}</div>
           <TaskBoard island={dockedAt} />
-          <button className="big" onClick={onLeave}>⛵ {t('leave')}</button>
+          <div className="port-buttons">
+            {port.hasWorkshop && <button className="big wk" onClick={() => openWorkshop(true)}>🔧 {t('workshop')}</button>}
+            <button className="big" onClick={onLeave}>⛵ {t('leave')}</button>
+          </div>
         </div>
       )}
       <NoteBubble />
       <OfferDialog />
+      <Workshop onSwap={onSwap} />
       <CelebrationScreen />
     </div>
   );

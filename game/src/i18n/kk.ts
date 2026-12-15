@@ -23,4 +23,11 @@ export const kk = {
   wellDone: 'Жарайсың, капитан!',
   hooray: 'Ура!',
   levelUp: 'Жаңа деңгей: {{level}}!',
+  workshop: 'Шеберхана',
+  buy: 'Алу',
+  choose: 'Таңдау',
+  inUse: 'Қайықта жүзіп жүрміз',
+  owned: 'Өзімдікі',
+  level: 'Деңгей',
+  close: 'Жабу',
 };

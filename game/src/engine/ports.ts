@@ -67,6 +67,20 @@ export function layoutPort(is: IslandDef, rawHeight: HeightFn, boatBeam = 2.2): 
   };
 }
 
+/**
+ * Mooring spot for a particular boat: beside the pier end, as far out as its width needs.
+ * Long boats are moved seaward so the stern stays at the pier end and the bow points to the sea.
+ */
+export function dockFor(l: PortLayout, boat: { beam: number; length: number }): PortLayout['dock'] {
+  const lat = PIER_END / 2 + boat.beam / 2 + 0.6;
+  const out = Math.max(0, boat.length / 2 - PIER_END / 2 - 1);
+  return {
+    x: l.pierEnd.x + l.right.x * lat + l.fwd.x * out,
+    z: l.pierEnd.z + l.right.z * lat + l.fwd.z * out,
+    yaw: l.dock.yaw,
+  };
+}
+
 /** Terrain with building pads levelled, so houses stand flat. */
 export function withPads(height: HeightFn, pads: Pad[]): HeightFn {
   return (x, z) => flattenAt(x, z, height(x, z), pads);

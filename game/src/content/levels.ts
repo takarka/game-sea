@@ -7,4 +7,9 @@ export const LEVELS: LevelDef[] = [
   { level: 3, stars: 12, unlocks: { kk: 'Желкенді қайық', ru: 'Парусная лодка' } },
   { level: 4, stars: 20, unlocks: { kk: 'Маяк', ru: 'Маяк' } },
   { level: 5, stars: 30, unlocks: { kk: 'Моторлы қайық', ru: 'Моторная лодка' } },
+  { level: 6, stars: 42, unlocks: { kk: 'Жаңа тапсырмалар', ru: 'Новые задания' } },
+  { level: 7, stars: 56, unlocks: { kk: 'Пароход', ru: 'Пароход' } },
+  { level: 8, stars: 72, unlocks: { kk: 'Жаңа тапсырмалар', ru: 'Новые задания' } },
+  { level: 9, stars: 90, unlocks: { kk: 'Жаңа тапсырмалар', ru: 'Новые задания' } },
+  { level: 10, stars: 110, unlocks: { kk: 'Үлкен кеме', ru: 'Большой корабль' } },
 ];

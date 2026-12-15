@@ -97,3 +97,33 @@ canvas { display: block; }
 .hud button.big.no { font-size: 22px; }
 .hud button.small-btn { font-size: 18px; }
 @media (max-height: 460px) { .hud button.big { font-size: 22px; } .hud button.big.no { font-size: 18px; } }
+
+/* ---------- workshop */
+.port-buttons { display: flex; gap: 12px; }
+.hud button.big.wk { background: #8fd3f4; }
+.workshop { background: var(--cream); border: 4px solid var(--navy); border-radius: 28px; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; width: 100%; box-shadow: 0 8px 0 rgba(35,48,77,.3); animation: popc .35s cubic-bezier(.3,1.6,.5,1); }
+.ws-head { display: flex; align-items: center; gap: 12px; position: relative; }
+.ws-head .bubble { flex: 1; }
+.ws-head .giver-big { width: 100px; height: 100px; }
+.ws-close { position: absolute; top: -4px; right: -6px; font-size: 24px !important; text-decoration: none !important; }
+.boat-list { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 10px; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+.hud .boat-card { flex: 0 0 auto; width: 132px; background: #fff; border: 3px solid var(--navy) !important; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: 15px; color: var(--navy); }
+.boat-card img { width: 108px; height: 72px; object-fit: contain; }
+.boat-card.pick { background: #fff3c4; box-shadow: 0 0 0 4px var(--sun); }
+.boat-card.lock img { filter: grayscale(1) brightness(.85); opacity: .7; }
+.boat-card .tag { font-size: 20px; font-weight: 900; display: inline-flex; align-items: center; gap: 3px; }
+.ws-info { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.stats { display: flex; flex-direction: column; gap: 2px; font-size: 22px; font-weight: 900; }
+.stat { margin-left: 8px; color: var(--coral); font-size: 18px; letter-spacing: 2px; }
+.stat i { font-style: normal; }
+.in-use { background: #dff3df; border: 3px solid #4cb050; border-radius: 16px; padding: 8px 16px; font-weight: 900; font-size: 20px; }
+.hud button.big.off { background: #d9d4c8; opacity: .85; }
+@media (max-height: 460px) {
+  .workshop { padding: 8px 14px 10px; gap: 4px; }
+  .ws-head .giver-big { width: 64px; height: 64px; }
+  .ws-head .bubble { font-size: 16px; padding: 4px 10px; }
+  .hud .boat-card { width: 104px; font-size: 13px; padding: 3px; }
+  .boat-card img { width: 86px; height: 52px; }
+  .boat-list { padding: 2px 2px 4px; }
+  .stats { font-size: 16px; flex-direction: row; gap: 14px; }
+}
