@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BOATS, levelFor } from '../content';
 import { useGame } from '../state/store';
+import { promptInstall, useInstallState } from '../state/pwaInstall';
 import { Shell, Star } from './icons';
 import { Medal, YesPill } from './kit';
 import { Say, Speaker } from './dialogKit';
@@ -24,6 +25,7 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
   const [holdPct, setHoldPct] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const install = useInstallState();
 
   useEffect(() => {
     if (!open) {
@@ -117,6 +119,13 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="pc-row pc-install">
+              <span>{t('installTitle')}</span>
+              {install === 'available'
+                ? <button className="pc-pill on" onClick={() => { void promptInstall(); }}>{t('installBtn')}</button>
+                : <span className="pc-hint">{t(install === 'installed' ? 'installDone' : install === 'ios' ? 'installIos' : 'installBrowser')}</span>}
             </div>
 
             <div className="pc-reset">
