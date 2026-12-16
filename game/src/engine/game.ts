@@ -239,16 +239,41 @@ export class Game {
     this.root.add(group);
   }
 
+  /** Gulls: a plump body, head with an orange beak, two-part wings with dark tips and a tail.
+   *  They glide in wide circles far from the camera and flap only now and then. */
   private buildGulls() {
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, flatShading: true });
+    const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+    const grey = new THREE.MeshStandardMaterial({ color: '#8d99a8', roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+    const dark = new THREE.MeshStandardMaterial({ color: '#33414f', roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+    const orange = new THREE.MeshStandardMaterial({ color: '#ffa726', roughness: 0.6 });
+    const black = new THREE.MeshBasicMaterial({ color: '#1b1b1b' });
     const rnd = mulberry(5);
+    const ball = (r: number, sx: number, sy: number, sz: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); m.scale.set(sx, sy, sz); return m;
+    };
+    // wing outline in the XY plane: x = along the body, y = out along the span
+    const poly = (pts: number[][], sign: number) => {
+      const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, -sign * y) : sh.moveTo(x, -sign * y)));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), white); m.rotation.x = -Math.PI / 2; return m;
+    };
     for (let i = 0; i < 6; i++) {
-      const w = new THREE.Group();
-      for (const s of [-1, 1]) {
-        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(s * 0.9, 0.25); sh.lineTo(s * 0.5, -0.05);
-        const wing = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); wing.rotation.x = -Math.PI / 2 + 0.3; w.add(wing);
+      const w = new THREE.Group(); w.rotation.order = 'YXZ';
+      const body = ball(0.5, 1.5, 0.75, 0.7, white); w.add(body);
+      const head = ball(0.26, 1, 1, 1, white); head.position.set(0.82, 0.18, 0); w.add(head);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.34, 8), orange); beak.rotation.z = -Math.PI / 2; beak.position.set(1.18, 0.14, 0); w.add(beak);
+      for (const z of [-0.11, 0.11]) { const eye = ball(0.04, 1, 1, 1, black); eye.position.set(0.98, 0.26, z); w.add(eye); }
+      const tail = poly([[0, -0.25], [-0.75, -0.14], [-0.75, 0.14], [0, 0.25]].map(([x, y]) => [x, y]), 1);
+      tail.position.set(-0.6, 0.05, 0); w.add(tail);
+      const wings: THREE.Group[] = [];
+      for (const sgn of [1, -1]) {
+        const pivot = new THREE.Group(); pivot.position.set(0.1, 0.18, sgn * 0.3);
+        pivot.add(poly([[0.35, 0], [0.2, 1.0], [0.0, 1.9], [-0.22, 1.0], [-0.4, 0]], sgn));
+        const tip = poly([[0.17, 1.2], [0.0, 1.9], [-0.15, 1.2]], sgn); tip.material = dark; tip.position.y = 0.006; pivot.add(tip);
+        const mid = poly([[0.32, 0.3], [0.2, 1.0], [-0.22, 1.0], [-0.36, 0.3]], sgn); mid.material = grey; mid.position.y = 0.004; pivot.add(mid);
+        w.add(pivot); wings.push(pivot);
       }
-      w.userData = { r: 8 + rnd() * 14, h: 8 + rnd() * 5, sp: 0.15 + rnd() * 0.2, ph: rnd() * 6.28 };
+      w.scale.setScalar(0.85);
+      w.userData = { wings, r: 24 + rnd() * 16, h: 11 + rnd() * 6, sp: 0.07 + rnd() * 0.08, ph: rnd() * 6.28, flap: rnd() * 6.28 };
       this.gulls.add(w);
     }
     this.root.add(this.gulls);
@@ -389,9 +414,13 @@ export class Game {
     this.root.traverse((ob) => { if (ob.name.startsWith('resident:')) ob.position.y = 1.0 + Math.abs(Math.sin(t * 2 + ob.userData.bob)) * (this.dockedAt ? 0.18 : 0.04); });
     this.gulls.children.forEach((g, i) => {
       const d = g.userData; const a = t * d.sp + d.ph;
-      g.position.set(b.x + Math.cos(a) * d.r, d.h + Math.sin(t + i) * 0.5, b.z + Math.sin(a) * d.r);
-      g.rotation.y = -a;
-      g.children.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * Math.sin(t * 4 + i) * 0.35; });
+      g.position.set(b.x + Math.cos(a) * d.r, d.h + Math.sin(t * 0.5 + i) * 0.8, b.z + Math.sin(a) * d.r);
+      g.rotation.y = -a - Math.PI / 2;      // beak points along the circle
+      g.rotation.x = -0.28;                  // lean into the turn
+      // mostly gliding with wings slightly raised; every few seconds a short burst of flapping
+      const burst = Math.max(0, Math.sin(t * 0.45 + d.flap * 3));
+      const f = 0.18 + Math.sin(t * 2.0 + d.flap) * 0.08 + Math.sin(t * 7 + d.flap) * 0.55 * burst * burst;
+      (d.wings as THREE.Group[]).forEach((wg, k) => { wg.rotation.x = (k ? 1 : -1) * f; });
     });
     this.marker.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
 
