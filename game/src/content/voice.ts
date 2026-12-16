@@ -13,7 +13,7 @@ export interface VoiceLine { phrase: Phrase; speaker: string }
 export function voiceLines(): VoiceLine[] {
   return [
     ...RESIDENTS.map((r) => ({ phrase: r.greeting, speaker: r.id })),
-    ...MISSIONS.flatMap((m) => [{ phrase: m.intro, speaker: m.giver }, { phrase: m.done, speaker: m.giver }]),
+    ...MISSIONS.flatMap((m) => [m.intro, m.done].map((phrase) => ({ phrase, speaker: phrase.speaker ?? m.giver }))),
     ...Object.values(WORKSHOP_PHRASES).map((p) => ({ phrase: p, speaker: 'sheber' })),
   ];
 }

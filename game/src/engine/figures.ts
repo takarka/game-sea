@@ -64,6 +64,21 @@ export function residentFigure(r: ResidentDef): THREE.Group {
     for (const z of [-0.3, 0.3]) { const ear = sphere(0.11, mat('#e6b78a')); ear.position.set(0, 1.05, z); g.add(ear); }
     const muzzle = sphere(0.17, mat('#e6b78a')); muzzle.position.set(0.2, 0.93, 0); g.add(muzzle);
     const tail = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 6, 12, Math.PI * 1.5), fur); tail.position.set(-0.3, 0.45, 0); tail.rotation.y = Math.PI / 2; g.add(tail);
+  } else if (r.species === 'panda') {
+    const ink = mat('#293649');
+    for (const z of [-1, 1]) {
+      const ear = sphere(0.125, ink); ear.position.set(-0.04, 1.23, z * 0.22); g.add(ear);
+      const patch = sphere(0.092, ink); patch.scale.set(0.4, 1.1, 0.85); patch.position.set(0.267, 1.02, z * 0.1); g.add(patch);
+      const eye = sphere(0.019, mat('#fffaf0')); eye.position.set(0.302, 1.05, z * 0.1); g.add(eye);
+      const arm = capsule(0.08, 0.24, ink); arm.position.set(0.02, 0.5, z * 0.234); arm.rotation.x = z * 0.34; g.add(arm);
+    }
+    const scarf = cyl(0.26, 0.21, 0.11, mat('#efaa6d')); scarf.position.y = 0.72; g.add(scarf);
+  } else if (r.species === 'turtle') {
+    const shell = sphere(0.34, mat('#507944')); shell.scale.set(0.7, 1, 0.98); shell.position.set(-0.23, 0.48, 0); g.add(shell);
+    const belly = sphere(0.24, mat('#cbd777')); belly.scale.set(0.55, 1.1, 0.85); belly.position.set(0.15, 0.44, 0); g.add(belly);
+    for (const z of [-1, 1]) {
+      const flipper = capsule(0.08, 0.26, fur); flipper.position.set(0.035, 0.38, z * 0.24); flipper.rotation.x = z * 0.68; g.add(flipper);
+    }
   } else if (r.species === 'human') {
     const apron = cyl(0.27, 0.3, 0.5, mat('#3f5e9c')); apron.position.y = 0.45; g.add(apron);
     const beard = sphere(0.22, mat('#f2f2f2')); beard.position.set(0.18, 0.85, 0); g.add(beard);

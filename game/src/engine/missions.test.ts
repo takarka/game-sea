@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyEvent, startMission, currentTarget } from './missions';
-import { mission } from '../content';
+import { mission, missionsAt } from '../content';
 
 describe('mission engine', () => {
   it('carries a passenger from one port to another', () => {
@@ -32,6 +32,19 @@ describe('mission engine', () => {
     expect(run.cargo).toEqual([{ color: 'red', count: 1 }]);
     run = applyEvent(def, run, { type: 'docked', island: 'banana' }).run;
     expect(run.finished).toBe(true);
+  });
+
+  it('offers the green parcel at level three and delivers it only at Turtle Beach', () => {
+    const def = mission('green_turtle_parcel');
+    expect(missionsAt('bamboo', 2, {})).not.toContain(def);
+    expect(missionsAt('bamboo', 3, {})).toContain(def);
+    const loaded = applyEvent(def, startMission(def), { type: 'docked', island: 'bamboo' }).run;
+    expect(loaded.cargo).toEqual([{ color: 'green', count: 1 }]);
+    expect(currentTarget(def, loaded)).toEqual({ island: 'turtle_beach' });
+    expect(applyEvent(def, loaded, { type: 'docked', island: 'home' }).run).toBe(loaded);
+    const delivered = applyEvent(def, loaded, { type: 'docked', island: 'turtle_beach' }).run;
+    expect(delivered.finished).toBe(true);
+    expect(delivered.cargo).toEqual([]);
   });
 });
 

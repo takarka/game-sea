@@ -64,7 +64,7 @@ export class Game {
   boatColor: string | null = null;
   speedLevel = 0;
   boat: BoatState;
-  destination: (V2 & { port?: string }) | null = null;
+  destination: (V2 & { port?: string; departure?: V2 & { backing: boolean } }) | null = null;
   /** Camera distance multiplier (1 = default; smaller = closer). */
   camZoom = 1;
   keys = { up: false, down: false, left: false, right: false };
@@ -322,17 +322,25 @@ export class Game {
   sailToPort(id: string) {
     const layout = this.layouts.find((port) => port.island === id);
     if (!layout || this.dockedAt === id || !this.canDockAt(id)) return;
-    this.aimAt(layout.dock.x + layout.fwd.x * 2, layout.dock.z + layout.fwd.z * 2, id);
+    const from = this.layouts.find((port) => port.island === this.dockedAt);
+    const distance = Math.max(14, this.boatDef.length + 6);
+    const heading = forward(this.boat.yaw);
+    const departure = from && {
+      x: from.dock.x + from.fwd.x * distance,
+      z: from.dock.z + from.fwd.z * distance,
+      backing: heading.x * from.fwd.x + heading.z * from.fwd.z < 0,
+    };
+    this.aimAt(layout.dock.x + layout.fwd.x * 2, layout.dock.z + layout.fwd.z * 2, id, departure);
   }
 
   private canDockAt(id: string) {
     return this.world.sailingZones.some((zone) => zone.id === island(id).zone);
   }
 
-  private aimAt(x: number, z: number, port?: string) {
+  private aimAt(x: number, z: number, port?: string, departure?: V2 & { backing: boolean }) {
     const area = sailingZoneAt(x, z, this.world.sailingZones);
     if (Math.hypot(x - area.center[0], z - area.center[1]) > area.radius) return;
-    this.destination = { x, z, port };
+    this.destination = { x, z, port, departure };
     this.marker.position.set(x, 0.15, z);
     this.marker.visible = true;
   }
@@ -352,6 +360,14 @@ export class Game {
     }
     if (this.destination) {
       const def = this.effectiveBoatDef();
+      const departure = this.destination.departure;
+      if (departure) {
+        // Clear the pier before turning toward the next port. Back out if the bow faces the island.
+        const heading = departure.backing ? { ...this.boat, yaw: this.boat.yaw + Math.PI } : this.boat;
+        const leg = steerTo(heading, departure.x, departure.z, def);
+        if (leg.throttle > 0) return departure.backing ? { throttle: -leg.throttle, steer: -leg.steer } : leg;
+        this.destination.departure = undefined;
+      }
       const c = steerTo(this.boat, this.destination.x, this.destination.z, def);
       if (c.throttle === 0) { this.destination = null; this.marker.visible = false; }
       return c;

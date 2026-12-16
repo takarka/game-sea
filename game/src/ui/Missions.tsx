@@ -182,16 +182,17 @@ export function CelebrationScreen() {
   }, [celebration?.missionId, lang]);
   if (!celebration) return null;
   const def = mission(celebration.missionId);
+  const speaker = def.done.speaker ?? def.giver;
   return (
     <div className="modal celebrate" onClick={closeCelebration}>
       <div className="confetti">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.18}s`, background: ['#ffc23d', '#e2483a', '#3b7be0', '#4cb050', '#ff8fb8'][i % 5] }} />)}</div>
       <div className="offer" onClick={(e) => e.stopPropagation()}>
         <h2>{t('wellDone')}</h2>
         <div className="offer-who">
-          <Portrait id={def.giver} className="giver-big" />
+          <Portrait id={speaker} className="giver-big" />
           <div className="bubble">
             <div className="bubble-head">
-              <b>{tx(resident(def.giver).name, lang)}</b>
+              <b>{tx(resident(speaker).name, lang)}</b>
               <button className="voice-btn" onClick={() => playVoice(def.done.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>
             </div>
             <p>{tx(def.done, lang)}</p>
@@ -201,7 +202,7 @@ export function CelebrationScreen() {
           <span className="fly"><Shell />+{celebration.shells}</span>
           <span className="fly">{Array.from({ length: celebration.stars }, (_, i) => <Star key={i} />)}</span>
         </div>
-        {celebration.levelUp && <div className="level-up">⭐ {t('levelUp', { level: celebration.levelUp })}</div>}
+        {celebration.levelUp && <div className="level-up"><Star className="icon-s" /> {t('levelUp', { level: celebration.levelUp })}</div>}
         <div className="offer-buttons"><button className="big yes" onClick={closeCelebration}>{t('hooray')}</button></div>
       </div>
     </div>

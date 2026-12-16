@@ -77,6 +77,8 @@ export interface ResidentDef {
   species: Species;
   /** GLB in public/models/characters/ when ready; until then a coloured placeholder is drawn. */
   model?: string;
+  /** Optional portrait asset when the resident has no GLB portrait. */
+  portrait?: string;
   color: string;
   /** Home island. */
   home: string;

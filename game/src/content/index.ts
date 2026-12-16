@@ -8,9 +8,10 @@ import { ISLANDS } from './islands';
 import { RESIDENTS } from './residents';
 import { LEVELS } from './levels';
 import { LAGOON_MISSIONS } from './missions/lagoon';
+import { GREEN_ISLANDS_MISSIONS } from './missions/greenIslands';
 import type { BoatId, IslandDef, MissionDef, ResidentDef, ZoneDef, BoatDef } from './types';
 
-export const MISSIONS: MissionDef[] = [...LAGOON_MISSIONS];
+export const MISSIONS: MissionDef[] = [...LAGOON_MISSIONS, ...GREEN_ISLANDS_MISSIONS];
 export { BOATS, ZONES, ISLANDS, RESIDENTS, LEVELS };
 
 const byId = <T extends { id: string }>(list: T[]) => new Map(list.map((x) => [x.id, x]));
@@ -36,6 +37,8 @@ export const missionsAt = (islandId: string, level: number, completed: Record<st
 /** Portrait picture of a resident or crew member: public/portraits/<model name>.png. */
 export const portraitOf = (id: string): string | null => {
   if (id === 'daulet' || id === 'alem') return `portraits/${id}.png`;
-  const m = residentMap.get(id)?.model;
+  const character = residentMap.get(id);
+  if (character?.portrait) return character.portrait;
+  const m = character?.model;
   return m ? `portraits/${m.split('/').pop()!.replace('.glb', '.png')}` : null;
 };

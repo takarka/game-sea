@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { stopVoice } from '../audio/voice';
 import { useGame } from '../state/store';
-import { canSailInZone, island, levelFor, zone } from '../content';
+import { canSailInZone, island, levelFor, mission, zone } from '../content';
+import { currentTarget } from '../engine/missions';
 import { tx } from '../i18n';
 import type { Lang } from '../content/types';
 import { Shell, Star } from './icons';
@@ -14,7 +15,11 @@ import { CelebrationScreen, MissionChip, NoteBubble, OfferDialog, TaskBoard } fr
 import { Onboarding } from './Onboarding';
 import { ParentsCorner, RestReminder } from './ParentsCorner';
 
-const travelRoutes: Partial<Record<string, string>> = { home: 'bamboo', bamboo: 'home' };
+const travelRoutes: Partial<Record<string, string[]>> = {
+  home: ['bamboo'],
+  bamboo: ['home', 'turtle_beach'],
+  turtle_beach: ['bamboo'],
+};
 
 export function Hud({ onLeave, onSailToPort, onSwap, onReset, showHint }: {
   onLeave: () => void;
@@ -34,9 +39,10 @@ export function Hud({ onLeave, onSailToPort, onSwap, onReset, showHint }: {
     return () => clearTimeout(id);
   }, [sessionLimitMin]);
   const port = dockedAt ? island(dockedAt).port : null;
-  const routeId = dockedAt ? travelRoutes[dockedAt] : undefined;
-  const route = routeId ? island(routeId) : null;
-  const routeZone = route ? zone(route.zone) : null;
+  const routes = (dockedAt ? travelRoutes[dockedAt] ?? [] : []).map(island)
+    .filter((destination) => canSailInZone(zone(destination.zone), boat, levelFor(stars)));
+  const missionPort = active ? currentTarget(mission(active.id), active)?.island : undefined;
+  const hasMissionRoute = routes.some((destination) => destination.id === missionPort);
   const other: Lang = lang === 'kk' ? 'ru' : 'kk';
   const toggleSound = () => {
     const next = !muted;
@@ -66,12 +72,13 @@ export function Hud({ onLeave, onSailToPort, onSwap, onReset, showHint }: {
           <TaskBoard island={dockedAt} />
           <div className="port-buttons">
             {port.hasWorkshop && <button className="action action-secondary" onClick={() => openWorkshop(true)}><UiIcon name="wrench" />{t('workshop')}</button>}
-            {route && routeZone && canSailInZone(routeZone, boat, levelFor(stars)) && (
-              <button className="action action-secondary" onClick={() => onSailToPort(route.id)}>
-                <UiIcon name="anchor" />{routeZone.id === 'lagoon' ? tx(route.port!.name, lang) : tx(routeZone.name, lang)}
+            {routes.map((destination) => (
+              <button key={destination.id} className={`action ${destination.id === missionPort ? 'action-primary' : 'action-secondary'}`}
+                onClick={() => onSailToPort(destination.id)}>
+                <UiIcon name="anchor" />{tx(dockedAt === 'home' ? zone(destination.zone).name : destination.port!.name, lang)}
               </button>
-            )}
-            <button className="action action-primary" onClick={onLeave}><UiIcon name="sail" />{t('leave')}</button>
+            ))}
+            <button className={`action ${hasMissionRoute ? 'action-secondary' : 'action-primary'}`} onClick={onLeave}><UiIcon name="sail" />{t('leave')}</button>
           </div>
         </section>
       )}

@@ -67,9 +67,23 @@ export const ISLANDS: IslandDef[] = [
       buildings: [
         { piece: 'house_blue', along: -5, back: 6 },
         { piece: 'house_white', along: 6, back: 8 },
+        { piece: 'task_board', along: 4, back: 3 },
         { piece: 'lamp_post', along: -2.5, back: 0.5 },
         { piece: 'lamp_post', along: 2.5, back: 0.5 },
         { piece: 'barrel', along: 3.4, back: 1.6 },
+      ],
+    },
+  },
+  {
+    id: 'turtle_beach', name: { kk: 'Тасбақалар жағажайы', ru: 'Черепаший пляж' }, zone: 'green_islands',
+    x: 56, z: 108, radius: 15, height: 3.5, seed: 104, trees: 16, flora: 'palm',
+    port: {
+      name: { kk: 'Тасбақалар жағажайы', ru: 'Черепаший пляж' }, facing: 180, pierLength: 1,
+      hasWorkshop: false, hasShop: false,
+      buildings: [
+        { piece: 'house_yellow', along: -5, back: 5 },
+        { piece: 'lamp_post', along: 2.5, back: 0.5 },
+        { piece: 'barrel', along: -2.8, back: 1.8 },
       ],
     },
   },
