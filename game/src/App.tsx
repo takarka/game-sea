@@ -13,6 +13,7 @@ import { WorkshopView } from './scene/WorkshopView';
 import { Hud } from './ui/Hud';
 import { UiIcon } from './ui/UiIcon';
 import { useGame } from './state/store';
+import { useSky } from './state/sky';
 
 const lowEnd = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
 const quality = QUALITY[new URLSearchParams(location.search).get('q') === 'high' ? 'high' : new URLSearchParams(location.search).get('q') === 'low' || lowEnd ? 'low' : 'high'];
@@ -42,7 +43,7 @@ export default function App() {
       consumeMotorFuel(units);
       if (motorFuel > 0 && motorFuel <= units) playVoice(FUEL_EMPTY_LINE.id, lang);
     },
-  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, useSky.getState().time), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const unlock = () => soundscape.unlock();
@@ -55,6 +56,12 @@ export default function App() {
     game.load().then(() => { useGame.getState().setDocked(game.dockedAt); useGame.getState().setLoaded(); (window as unknown as { __ready: boolean }).__ready = true; });
     (window as unknown as { game: Game }).game = game;
   }, [game]);
+
+  // the child's sky choice (time of day and weather) goes into the 3D world
+  const skyTime = useSky((s) => s.time);
+  const skyWeather = useSky((s) => s.weather);
+  useEffect(() => { game.setTime(skyTime); }, [game, skyTime]);
+  useEffect(() => { game.weather.controller.setManual(skyWeather === 'auto' ? null : skyWeather); }, [game, skyWeather]);
 
   // sync boat paint & speed upgrades into the 3D sea world
   useEffect(() => { game.setBoatColor(paintHex(boatColor)); }, [game, boatColor]);

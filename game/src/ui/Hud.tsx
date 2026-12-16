@@ -26,6 +26,7 @@ import { LoadingDock } from './LoadingDock';
 import { PassengerWish } from './PassengerWish';
 import { StickerAlbum, StickerToast } from './StickerAlbum';
 import { WeatherBadge, WeatherNote } from './WeatherBadge';
+import { SkyMenu } from './SkyPanel';
 
 export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, onSwap, onReset, showHint }: {
   onLeave: () => void;
@@ -128,6 +129,7 @@ export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, on
       </div>
       <div className="hud-tr">
         <Medal icon="map" label={t('map')} onClick={() => { setMenuOpen(false); setMapOpen(true); }} />
+        {!workshop && <SkyMenu onOpen={() => setMenuOpen(false)} />}
         <Medal icon="helm" label={t('menu')} pressed={menuOpen} aria-expanded={menuOpen} aria-controls="hud-menu"
           onClick={() => setMenuOpen((open) => !open)} />
       </div>

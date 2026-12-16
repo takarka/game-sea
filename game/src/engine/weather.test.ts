@@ -142,4 +142,37 @@ describe('weather', () => {
     // the weather factor multiplies waveScale before any Gerstner wave uses it
     expect(glsl.indexOf('waveScale *= 1.0 + (max(uWeatherWave')).toBeLessThan(glsl.indexOf('gerstner('));
   });
+
+  describe('weather picked by hand', () => {
+    it('rain at level 1 in the lagoon: ignores the level gate and the zone cap', () => {
+      const c = new WeatherController(); c.setManual('rain');
+      const w = run(c, at('lagoon', 1), 40);
+      expect(w.kind).toBe('rain');
+      expect(w.level).toBeGreaterThan(0.6);
+    });
+    it('storm picked by hand reaches a full storm even in the lagoon', () => {
+      const c = new WeatherController(); c.setManual('storm');
+      expect(run(c, at('lagoon', 1), 60).level).toBeGreaterThan(0.95);
+    });
+    it('the automatic cycle stands still while the weather is picked', () => {
+      const c = new WeatherController(); c.setManual('calm');
+      run(c, at('open_sea', 9), 600);
+      expect(c.phase).toBe('fair');
+      expect(c.level).toBe(0);
+    });
+    it('a rainbow follows a rain that is switched off, once', () => {
+      const c = new WeatherController(); c.setManual('rain');
+      run(c, at('lagoon', 1), 40);
+      c.setManual('calm');
+      const events: string[] = [];
+      for (let s = 0; s < 60; s += 0.1) events.push(...c.update(0.1, at('lagoon', 1)).events);
+      expect(events.filter((e) => e === 'rainbow')).toHaveLength(1);
+    });
+    it('giving the sky back (null) restarts the automatic cycle', () => {
+      const c = new WeatherController(); c.setManual('storm'); run(c, at('open_sea', 9), 30);
+      c.setManual(null);
+      expect(c.manual).toBeNull();
+      expect(c.phase).toBe('fair');
+    });
+  });
 });

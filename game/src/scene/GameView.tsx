@@ -85,6 +85,7 @@ export function GameView({ game }: { game: Game }) {
   const lastNav = useRef(0);
   useFrame((state, dt) => {
     game.update(dt, state.clock.elapsedTime + 12, camera as THREE.PerspectiveCamera);
+    state.gl.toneMappingExposure = game.P.exposure;
     if (state.clock.elapsedTime - lastNav.current > 0.1) {
       lastNav.current = state.clock.elapsedTime;
       useNav.getState().setNav(game.missionView.getNav(game.boat));

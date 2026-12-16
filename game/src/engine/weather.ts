@@ -93,6 +93,8 @@ export class WeatherController {
   kind: WeatherKind = 'calm';
   /** Seconds of rainbow left. */
   rainbowLeft = 0;
+  /** The child's choice from the sky panel (null = the sky decides). Ignores level and zone caps. */
+  manual: WeatherKind | null = null;
   private eventMax = 0;
   private rainSaid = false;
   private rainbowGiven = false;
@@ -103,10 +105,19 @@ export class WeatherController {
     this.phaseLeft = this.span(WEATHER_CYCLE.fair);
   }
 
+  /** Picks the weather by hand (or `null` to give it back to the sky). A rainbow follows a rain that is switched off. */
+  setManual(kind: WeatherKind | null) {
+    if (kind === this.manual) return;
+    this.manual = kind;
+    if (kind === 'rain' || kind === 'storm') { this.rainbowGiven = false; this.eventMax = 0; this.rainSaid = false; }
+    if (kind === null) { this.phase = 'fair'; this.phaseLeft = this.span(WEATHER_CYCLE.fair); }
+  }
+
   private span([a, b]: readonly [number, number]) { return a + (b - a) * this.rnd(); }
 
   /** What the sky wants right now, before the zone cap. */
   globalTarget(captainLevel: number): number {
+    if (!this.override && this.manual) return this.manual === 'calm' ? 0 : WEATHER_PEAK[this.manual];
     switch (this.override) {
       case 'calm': case 'rainbow': return 0;
       case 'cloudy': return WEATHER_PEAK.cloudy;
@@ -120,7 +131,7 @@ export class WeatherController {
   }
 
   private advance(dt: number, input: WeatherInput) {
-    if (this.override) return;
+    if (this.override || this.manual) return;
     if (input.captainLevel < WEATHER_MIN_LEVEL) {
       // below level 6 the sea is always calm; the first event comes a while after the level is reached
       if (this.phase !== 'fair') { this.phase = 'fair'; this.phaseLeft = this.span(WEATHER_CYCLE.fair); }
@@ -144,7 +155,8 @@ export class WeatherController {
   /** Steps the weather; returns the look at the boat plus one-off events (Alem's lines). */
   update(dt: number, input: WeatherInput): WeatherLook & { kind: WeatherKind; events: WeatherEvent[] } {
     this.advance(dt, input);
-    const target = Math.min(this.globalTarget(input.captainLevel), weatherCapAt(input.x, input.z, input.zones));
+    const wanted = this.globalTarget(input.captainLevel);
+    const target = !this.override && this.manual ? wanted : Math.min(wanted, weatherCapAt(input.x, input.z, input.zones));
     this.level += (target - this.level) * (1 - Math.exp(-dt / WEATHER_BLEND_TAU));
     if (Math.abs(this.level - target) < 1e-4) this.level = target;
     this.eventMax = Math.max(this.eventMax, this.level);
@@ -155,7 +167,7 @@ export class WeatherController {
     if ((this.kind === 'rain' || this.kind === 'storm') && !this.rainSaid) { this.rainSaid = true; events.push('rain'); }
 
     this.rainbowLeft = Math.max(0, this.rainbowLeft - dt);
-    const clearing = this.override === 'rainbow' || (!this.override && (this.phase === 'clearing' || this.phase === 'fair'));
+    const clearing = this.override === 'rainbow' || (!this.override && (this.manual === 'calm' || (!this.manual && (this.phase === 'clearing' || this.phase === 'fair'))));
     const hadRain = this.override === 'rainbow' || this.eventMax >= 0.4;
     if (clearing && hadRain && !this.rainbowGiven && this.level < 0.2) {
       this.rainbowGiven = true;

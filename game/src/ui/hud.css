@@ -158,3 +158,18 @@
 @media (prefers-reduced-motion: reduce) {
   .hint, .note, .hud-menu { animation: none; }
 }
+
+/* ---------- sky panel: time of day + weather */
+.sky { position: relative; }
+.sky-panel {
+  position: absolute; top: calc(var(--medal) + 18px); right: 0; z-index: 5;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+  background: var(--paper); border: var(--outline); border-radius: var(--radius); box-shadow: var(--panel-shadow);
+  pointer-events: auto; animation: hud-pop .18s cubic-bezier(.3, 1.5, .5, 1); transform-origin: top right;
+}
+.sky-panel::before {
+  content: ''; position: absolute; top: -11px; right: calc(var(--medal) / 2 - 10px); width: 16px; height: 16px;
+  background: var(--paper); border-top: var(--outline); border-left: var(--outline); transform: rotate(45deg);
+}
+.sky-row { display: flex; gap: 8px; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .sky-panel { animation: none; } }

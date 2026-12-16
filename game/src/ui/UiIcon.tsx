@@ -97,6 +97,12 @@ const symbols = {
     <path d="m26 30-6 8h6l-4 8 10-11h-6l4-5z" fill={SUN} />
     <path d="m13 33-2 5m24-5-2 5" stroke={LAGOON} strokeWidth="4" />
   </>,
+  // sky panel: time of day and "the sky decides"
+  morning: <><path d="M12 34a12 12 0 0 1 24 0z" fill="#ffe08a" /><path d="M24 8v6M10 17l4 4m24-4-4 4M5 34h38" /><path d="M10 41h28" stroke={LAGOON} /></>,
+  day: <><circle cx="24" cy="24" r="10" fill={SUN} /><path d="M24 4v5m0 30v5M4 24h5m30 0h5M10 10l3.5 3.5m21 21L38 38M38 10l-3.5 3.5m-21 21L10 38" /></>,
+  evening: <><path d="M10 36a14 14 0 0 1 28 0z" fill="#ff8a4c" /><path d="M4 36h40M12 43h10m8 0h6" /><path d="M8 16h9m14 0h9M14 23h20" stroke="#b78bd6" strokeWidth="4" /></>,
+  night: <><path d="M31 5a18 18 0 1 0 12 30A15 15 0 0 1 31 5z" fill="#f6e7a6" /><path d="m36 9 1.5 3.5 3.5 1.5-3.5 1.5L36 19l-1.5-3.5L31 14l3.5-1.5z" fill={SUN} /></>,
+  auto: <><path d="M9 21a15 15 0 0 1 26-8m4 4v-9h-9" /><path d="M39 27a15 15 0 0 1-26 8m-4-4v9h9" /><circle cx="24" cy="24" r="5" fill={SUN} /></>,
   rainbow: <>
     <path d="M5 38a19 19 0 0 1 38 0" stroke={CORAL} strokeWidth="9" />
     <path d="M11 38a13 13 0 0 1 26 0" stroke={SUN} strokeWidth="7" />

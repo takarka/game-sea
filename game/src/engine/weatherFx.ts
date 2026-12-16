@@ -45,6 +45,14 @@ export class WeatherFx {
     this.base = { skyTop: new THREE.Color(P.skyTop), skyHorizon: new THREE.Color(P.skyHorizon), fog: new THREE.Color(P.fog), sun: new THREE.Color(P.sunColor) };
   }
 
+  /** A new time of day: the base colours the weather blends from. Called every frame while the sky changes. */
+  setPreset(P: Preset) {
+    this.s.P = P;
+    const b = this.base;
+    b.skyTop.set(P.skyTop); b.skyHorizon.set(P.skyHorizon); b.fog.set(P.fog); b.sun.set(P.sunColor);
+    this.s.hemi.color.set(P.hemiSky); this.s.hemi.groundColor.set(P.hemiGround);
+  }
+
   private blend(out: THREE.Color, base: THREE.Color, rainy: string, stormy: string, cloud: number, storm: number) {
     out.copy(base).lerp(this.tmp.set(rainy), cloud).lerp(this.tmp.set(stormy), storm);
   }
@@ -90,7 +98,7 @@ export class WeatherFx {
     this.s.sun.color.copy(c.sun);
     this.s.sun.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(P.sunIntensity, RAINY.sunIntensity, cloud), STORMY.sunIntensity, storm);
     this.s.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(P.hemiIntensity, RAINY.hemi, cloud), STORMY.hemi, storm) + flash * 0.35;
-    this.s.gulls.visible = wind < 0.55;
+    this.s.gulls.visible = wind < 0.55 && P.dark < 0.5;
 
     // rain falls around the boat and the camera; rainbow after the rain
     this.rainCenter.copy(at.camTarget).lerp(at.camPos, 0.4);

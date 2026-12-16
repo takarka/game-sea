@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ISLANDS, RESIDENTS, ZONES, boat as boatDef, canSailInZone, island } from '../content';
 import type { BoatId } from '../content/types';
-import { PRESETS, type Preset } from './presets';
+import { PRESETS, mixPreset, sunDirOf, type Preset, type TimeOfDay } from './presets';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
 import { layoutPort, withPads, flattenAt, dockFor, dockView, type DockView, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
@@ -53,14 +53,32 @@ export function loadModel(url: string): Promise<THREE.Group> {
   if (!gltfCache.has(url)) gltfCache.set(url, loader.loadAsync(url).then((g) => g.scene));
   return gltfCache.get(url)!.then((s) => s.clone(true));
 }
-function prepare(model: THREE.Object3D, night: boolean) {
+/** Lantern and window glass: shared by every clone, so one list lets the whole world light up at night. */
+const glowMats = new Set<THREE.MeshStandardMaterial>();
+let glowDark = 0;
+const WINDOW_DAY = new THREE.Color('#3d6f96');
+const tmpColor = new THREE.Color();
+function applyGlow(mat: THREE.MeshStandardMaterial, dark: number) {
+  if (mat.name === 'lantern_glass') mat.emissiveIntensity = 0.15 + 2.85 * dark;
+  else {
+    mat.emissiveIntensity = 2.5 * dark;
+    const lit = (mat.userData.litColor ??= mat.color.clone()) as THREE.Color;
+    mat.color.copy(tmpColor.copy(WINDOW_DAY).lerp(lit, dark));
+  }
+}
+/** 0 = day, 1 = night: lights the lanterns and windows. */
+function setNightGlow(dark: number) {
+  if (Math.abs(dark - glowDark) < 0.002) return;
+  glowDark = dark;
+  glowMats.forEach((m) => applyGlow(m, dark));
+}
+function prepare(model: THREE.Object3D) {
   model.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     m.castShadow = true; m.receiveShadow = true;
     const mat = m.material as THREE.MeshStandardMaterial;
-    if (mat.name === 'lantern_glass') mat.emissiveIntensity = night ? 3 : 0.15;
-    if (mat.name === 'window_glow') { mat.emissiveIntensity = night ? 2.5 : 0; if (!night) mat.color.set('#3d6f96'); }
+    if (mat.name === 'lantern_glass' || mat.name === 'window_glow') { glowMats.add(mat); applyGlow(mat, glowDark); }
   });
 }
 
@@ -70,7 +88,11 @@ function prepare(model: THREE.Object3D, night: boolean) {
  */
 export class Game {
   readonly root = new THREE.Group();
-  readonly P: Preset;
+  /** Current look of the sky (a blend while the time of day changes). */
+  P: Preset;
+  private skyFrom: Preset;
+  private skyTo: Preset;
+  private skyK = 1;
   readonly ground: HeightFn;
   readonly layouts: PortLayout[];
   readonly world: World;
@@ -129,8 +151,9 @@ export class Game {
   /** Weather (runtime only): sky, waves, rain, rainbow — see engine/weatherFx.ts. */
   readonly weather: WeatherFx;
 
-  constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
-    this.P = PRESETS.morning as Preset;
+  constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}, time: TimeOfDay = 'morning') {
+    this.P = PRESETS[time] as Preset;
+    this.skyFrom = this.skyTo = this.P;
     this.callbacks = callbacks;
     const islands = ISLANDS;
     const raw = makeTerrain(islands);
@@ -181,10 +204,8 @@ export class Game {
     Object.assign(this.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     this.root.add(this.sun, this.sun.target);
-    const sunDir = new THREE.Vector3(0.55, 0.5, 0.65).normalize();
-    this.sun.userData.dir = sunDir;
-    this.waterMat.uniforms.uSunDir.value.copy(sunDir);
-    (sky.material as THREE.ShaderMaterial).uniforms.uSunDir.value.copy(sunDir);
+    this.sky = sky.material as THREE.ShaderMaterial;
+    this.sun.userData.dir = new THREE.Vector3();
 
     // boat
     const home = this.layouts[0];
@@ -216,6 +237,29 @@ export class Game {
     this.buildGulls();
     this.weather = new WeatherFx({ P, low: !q.post, sky: sky.material as THREE.ShaderMaterial, water: this.waterMat, hemi, sun: this.sun, gulls: this.gulls });
     this.root.add(this.weather.group);
+    this.applySky();
+  }
+
+  private sky!: THREE.ShaderMaterial;
+
+  /** Changes the time of day: the sky, light and water blend over ~2.5 s (or at once with `instant`). */
+  setTime(id: TimeOfDay, instant = false) {
+    const to = PRESETS[id] as Preset;
+    if (to === this.skyTo && this.skyK >= 1) return;
+    this.skyFrom = this.P; this.skyTo = to; this.skyK = instant ? 1 : 0;
+    if (instant) { this.P = to; this.applySky(); }
+  }
+
+  /** Pushes the current preset into the water, sky, sun, lights and window glow. */
+  private applySky() {
+    const P = this.P, wu = this.waterMat.uniforms;
+    wu.uDeep.value.set(P.waterDeep); wu.uShallow.value.set(P.waterShallow); wu.uFoam.value.set(P.foam);
+    wu.uNight.value = P.dark;
+    const d = sunDirOf(P);
+    (this.sun.userData.dir as THREE.Vector3).set(d.x, d.y, d.z);
+    wu.uSunDir.value.set(d.x, d.y, d.z); this.sky.uniforms.uSunDir.value.set(d.x, d.y, d.z);
+    this.weather.setPreset(P);
+    setNightGlow(P.dark);
   }
 
   /** Loads GLB models (boat, port pieces). Placeholders stay until the models arrive. */
@@ -293,7 +337,7 @@ export class Game {
   async setBoat(id: BoatId) {
     const def = boatDef(id);
     const model = await loadModel(import.meta.env.BASE_URL + def.model);
-    prepare(model, false);
+    prepare(model);
     if (this.boatModel) this.boatObj.remove(this.boatModel);
     const holder = new THREE.Group();
     model.scale.setScalar(def.scale);
@@ -331,7 +375,7 @@ export class Game {
     group.name = `port:${l.island}`;
     await Promise.all(l.pieces.map(async (p) => {
       const m = await loadModel(`${base}models/port/${p.piece}.glb`);
-      prepare(m, false);
+      prepare(m);
       m.position.set(p.x, p.y, p.z);
       m.rotation.y = p.yaw;
       m.traverse((o) => { o.userData.piece = p.piece; });
@@ -578,6 +622,12 @@ export class Game {
 
   update(dt: number, t: number, camera: THREE.PerspectiveCamera) {
     dt = Math.min(dt, 1 / 20);
+    if (this.skyK < 1) {
+      this.skyK = Math.min(1, this.skyK + dt / 2.5);
+      const e = this.skyK * this.skyK * (3 - 2 * this.skyK);
+      this.P = this.skyK >= 1 ? this.skyTo : mixPreset(this.skyFrom, this.skyTo, e);
+      this.applySky();
+    }
     // weather first: this frame's wave boost is shared by the buoyancy below and the water shader
     this.weather.update(dt, t, { x: this.boat.x, z: this.boat.z, captainLevel: this.captainLevel, atSea: !this.dockedAt, zones: ZONES, scene: this.root.parent, camPos: this.camPos, camTarget: this.camTarget });
     const def = this.effectiveBoatDef();
