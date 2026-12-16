@@ -117,12 +117,13 @@ export function makeSkyMaterial(P: Preset) {
       uFog: { value: new THREE.Color(P.fog) }, uSunDir: { value: new THREE.Vector3(0.5, 0.6, 0.3).normalize() },
       uSunColor: { value: new THREE.Color(P.sunColor) },
       // weather: cloud cover 0..1, storm 0..1, soft lightning glow 0..1
-      uTime: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(-0.6, 0.25, -0.75).normalize() },
+      uTime: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uFlash: { value: 0 }, uDark: { value: P.dark }, uPuff: { value: 0.3 }, uFlashDir: { value: new THREE.Vector3(-0.6, 0.25, -0.75).normalize() },
     },
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize((modelMatrix * vec4(position,1.0)).xyz - cameraPosition); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
     fragmentShader: `
-      uniform vec3 uTop, uHorizon, uFog, uSunDir, uSunColor, uFlashDir; uniform float uTime, uCloud, uStorm, uFlash; varying vec3 vDir;
+      uniform vec3 uTop, uHorizon, uFog, uSunDir, uSunColor, uFlashDir; uniform float uTime, uCloud, uStorm, uFlash, uDark, uPuff; varying vec3 vDir;
+      float hash3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
       ${NOISE}
       void main(){
         vec3 d = normalize(vDir);
@@ -131,12 +132,21 @@ export function makeSkyMaterial(P: Preset) {
         col = mix(uFog, col, smoothstep(-0.02, 0.12, h));
         float s = max(dot(d, uSunDir), 0.0);
         col += uSunColor * (smoothstep(0.9985, 0.9992, s) * 3.0 + pow(s, 12.0) * 0.35 + pow(s, 3.0) * 0.12) * (1.0 - uCloud * 0.9);
-        if (uCloud > 0.001) {
+        // stars: only at night, above the haze, hidden behind clouds
+        float starVis = smoothstep(0.35, 0.8, uDark) * smoothstep(0.04, 0.3, h) * (1.0 - min(1.0, uCloud * 1.4));
+        if (starVis > 0.001) {
+          vec3 sp = d * 70.0; vec3 g = floor(sp); float rr = hash3(g);
+          float st = step(0.975, rr) * (1.0 - smoothstep(0.12, 0.42, length(fract(sp) - 0.5)));
+          col += vec3(1.0, 0.97, 0.86) * st * starVis * (0.55 + 0.45 * sin(uTime * 1.7 + rr * 60.0));
+        }
+        float puff = max(uCloud, uPuff);   // a few soft clouds even in fair weather
+        if (puff > 0.001) {
           // soft cartoon clouds drifting with the wind; more and greyer as the weather grows
           vec2 uv = d.xz / (max(h, 0.0) + 0.12) * 1.2 + vec2(uTime * 0.012, uTime * 0.006);
           float n = vnoise(uv) * 0.65 + vnoise(uv * 2.3 + 4.0) * 0.35;
-          float cover = smoothstep(0.62 - 0.32 * uCloud, 0.78 - 0.22 * uCloud, n) * smoothstep(-0.02, 0.18, h) * uCloud;
+          float cover = smoothstep(0.62 - 0.32 * puff, 0.78 - 0.22 * puff, n) * smoothstep(-0.02, 0.18, h) * puff;
           vec3 cloudCol = mix(vec3(0.98, 0.98, 1.0), vec3(0.56, 0.6, 0.68), uStorm * 0.8 + n * 0.25);
+          cloudCol = mix(cloudCol, uHorizon * 1.15 + 0.06, uDark * 0.85);
           col = mix(col, cloudCol, cover * 0.9);
           float glow = pow(max(dot(d, uFlashDir), 0.0), 6.0);
           col += vec3(0.85, 0.88, 1.0) * uFlash * (0.18 + 0.5 * glow) * (0.4 + cover);

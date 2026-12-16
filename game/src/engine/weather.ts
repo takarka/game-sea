@@ -12,6 +12,8 @@ import { mulberry, smoothstep } from './noise';
 
 export type WeatherKind = 'calm' | 'cloudy' | 'rain' | 'storm';
 export type WeatherOverride = WeatherKind | 'rainbow';
+/** What the child can pick by hand: the four weathers plus fog (fog has no level of its own). */
+export type ManualWeather = WeatherKind | 'fog';
 export type WeatherPhase = 'fair' | 'building' | 'event' | 'clearing';
 export type WeatherEvent = 'rain' | 'rainbow';
 
@@ -95,6 +97,9 @@ export class WeatherController {
   rainbowLeft = 0;
   /** The child's choice from the sky panel (null = the sky decides). Ignores level and zone caps. */
   manual: WeatherKind | null = null;
+  /** Fog picked by hand (a soft white-out, no rain). Eases in and out. */
+  fogWanted = false;
+  fog = 0;
   private eventMax = 0;
   private rainSaid = false;
   private rainbowGiven = false;
@@ -106,7 +111,9 @@ export class WeatherController {
   }
 
   /** Picks the weather by hand (or `null` to give it back to the sky). A rainbow follows a rain that is switched off. */
-  setManual(kind: WeatherKind | null) {
+  setManual(choice: ManualWeather | null) {
+    this.fogWanted = choice === 'fog';
+    const kind: WeatherKind | null = choice === 'fog' ? 'calm' : choice;
     if (kind === this.manual) return;
     this.manual = kind;
     if (kind === 'rain' || kind === 'storm') { this.rainbowGiven = false; this.eventMax = 0; this.rainSaid = false; }
@@ -153,7 +160,9 @@ export class WeatherController {
   }
 
   /** Steps the weather; returns the look at the boat plus one-off events (Alem's lines). */
-  update(dt: number, input: WeatherInput): WeatherLook & { kind: WeatherKind; events: WeatherEvent[] } {
+  update(dt: number, input: WeatherInput): WeatherLook & { kind: WeatherKind; events: WeatherEvent[]; fog: number } {
+    this.fog += ((this.fogWanted ? 1 : 0) - this.fog) * (1 - Math.exp(-dt / 2));
+    if (Math.abs(this.fog - (this.fogWanted ? 1 : 0)) < 1e-3) this.fog = this.fogWanted ? 1 : 0;
     this.advance(dt, input);
     const wanted = this.globalTarget(input.captainLevel);
     const target = !this.override && this.manual ? wanted : Math.min(wanted, weatherCapAt(input.x, input.z, input.zones));
@@ -176,7 +185,7 @@ export class WeatherController {
     }
     // `?weather=rainbow`: the rainbow stays up (for screenshots)
     if (this.override === 'rainbow' && this.rainbowGiven && this.rainbowLeft < RAINBOW_SECONDS / 2) this.rainbowLeft = RAINBOW_SECONDS / 2;
-    return { ...weatherLook(this.level), kind: this.kind, events };
+    return { ...weatherLook(this.level), kind: this.kind, events, fog: this.fog };
   }
 
   /** 0..1 strength of the rainbow (fades in over 3 s, out over the last 6 s). */

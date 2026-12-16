@@ -10,7 +10,8 @@ export function WeatherBadge() {
   const { t } = useTranslation();
   const kind = useWeather((s) => s.kind);
   const rainbow = useWeather((s) => s.rainbow);
-  const shown = rainbow && (kind === 'calm' || kind === 'cloudy') ? 'rainbow' : kind;
+  const fog = useWeather((s) => s.fog);
+  const shown = rainbow && (kind === 'calm' || kind === 'cloudy') ? 'rainbow' : fog && kind === 'calm' ? 'fog' : kind;
   if (shown === 'calm') return null;
   const icon: IconName = shown === 'cloudy' ? 'cloud' : shown;
   return (

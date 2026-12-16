@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BOATS, levelFor } from '../content';
 import { useGame } from '../state/store';
 import { promptInstall, useInstallState } from '../state/pwaInstall';
+import { useSky } from '../state/sky';
 import { Shell, Star } from './icons';
 import { Medal, YesPill } from './kit';
 import { Say, Speaker } from './dialogKit';
@@ -26,6 +27,8 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
   const [confirmReset, setConfirmReset] = useState(false);
   const timerRef = useRef<number | null>(null);
   const install = useInstallState();
+  const quietStorm = useSky((s) => s.quietStorm);
+  const setQuietStorm = useSky((s) => s.setQuietStorm);
 
   useEffect(() => {
     if (!open) {
@@ -118,6 +121,14 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
                     {m === 0 ? t('limitOff') : t('limitMin', { m })}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="pc-row">
+              <span>{t('quietStorm')}</span>
+              <div className="pc-pills">
+                <button className={'pc-pill' + (quietStorm ? ' on' : '')} onClick={() => setQuietStorm(true)}>{t('yes')}</button>
+                <button className={'pc-pill' + (!quietStorm ? ' on' : '')} onClick={() => setQuietStorm(false)}>{t('no')}</button>
               </div>
             </div>
 

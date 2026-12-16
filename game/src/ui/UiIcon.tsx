@@ -103,6 +103,31 @@ const symbols = {
   evening: <><path d="M10 36a14 14 0 0 1 28 0z" fill="#ff8a4c" /><path d="M4 36h40M12 43h10m8 0h6" /><path d="M8 16h9m14 0h9M14 23h20" stroke="#b78bd6" strokeWidth="4" /></>,
   night: <><path d="M31 5a18 18 0 1 0 12 30A15 15 0 0 1 31 5z" fill="#f6e7a6" /><path d="m36 9 1.5 3.5 3.5 1.5-3.5 1.5L36 19l-1.5-3.5L31 14l3.5-1.5z" fill={SUN} /></>,
   auto: <><path d="M9 21a15 15 0 0 1 26-8m4 4v-9h-9" /><path d="M39 27a15 15 0 0 1-26 8m-4-4v9h9" /><circle cx="24" cy="24" r="5" fill={SUN} /></>,
+  fog: <>
+    {cloudShape('#e3e8ee', -6)}
+    <path d="M7 34h34M12 41h26" stroke={LAGOON} strokeWidth="4" />
+    <path d="M7 34h34M12 41h26" />
+  </>,
+  // seasons
+  summer: <>
+    <circle cx="35" cy="12" r="7" fill={SUN} />
+    <path d="M20 43c1-8 1-14 4-22" />
+    <path d="M24 21c-6-6-12-3-14 1 4-2 8-1 14-1zm0 0c6-6 12-3 14 1-4-2-8-1-14-1zm0 0c-1-7 3-11 7-12-2 4-3 8-7 12zm0 0c1-7-3-11-7-12 2 4 3 8 7 12z" fill={LEAF} />
+  </>,
+  autumn: <>
+    <path d="M24 44C10 40 6 26 8 10c14 0 28 4 32 18-2 10-8 14-16 16z" fill="#e8832f" />
+    <path d="M24 44V22m0 2L14 15m10 9 10-7" />
+  </>,
+  winter: <>
+    <path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19" />
+    <path d="m19 9 5 5 5-5M19 39l5-5 5 5" />
+    <circle cx="24" cy="24" r="5" fill="#d7ecff" />
+  </>,
+  spring: <>
+    <path d="M24 30v14M24 38c-5-1-8-4-9-8m9 8c5-1 8-4 9-8" stroke={LEAF} strokeWidth="4" />
+    {[[24, 11], [37, 20], [32, 35], [16, 35], [11, 20]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y - 2} r="6.5" fill="#ff9ec7" />)}
+    <circle cx="24" cy="22" r="5.5" fill={SUN} />
+  </>,
   rainbow: <>
     <path d="M5 38a19 19 0 0 1 38 0" stroke={CORAL} strokeWidth="9" />
     <path d="M11 38a13 13 0 0 1 26 0" stroke={SUN} strokeWidth="7" />

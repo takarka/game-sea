@@ -49,6 +49,8 @@ export interface BoatDef {
   passengerSeats?: [number, number, number, number][];
   /** Where parcels stand, model space [x, y, z]. */
   cargoSpots?: [number, number, number][];
+  /** How much the boat rocks on waves: 1 = fully, big ships less (default 1). */
+  sway?: number;
   /** Crew stands (at a wheel) instead of sitting. */
   crewStands?: boolean;
   /** Seats in model space (metres, before scale): [x, y, z, yaw]. yaw 0 = facing the bow (+X). */

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ISLANDS, RESIDENTS, ZONES, boat as boatDef, canSailInZone, island } from '../content';
 import type { BoatId } from '../content/types';
-import { PRESETS, mixPreset, sunDirOf, type Preset, type TimeOfDay } from './presets';
+import { PRESETS, mixPreset, mixValues, sunDirOf, type Preset, type TimeOfDay } from './presets';
+import { SEASONS, type SeasonId, type SeasonLook } from '../content/seasons';
+import { applySeasonLook } from './season';
+import { SeasonFx } from './seasonFx';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
 import { layoutPort, withPads, flattenAt, dockFor, dockView, type DockView, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
@@ -151,7 +154,9 @@ export class Game {
   /** Weather (runtime only): sky, waves, rain, rainbow — see engine/weatherFx.ts. */
   readonly weather: WeatherFx;
 
-  constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}, time: TimeOfDay = 'morning') {
+  constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}, time: TimeOfDay = 'morning', season: SeasonId = 'summer') {
+    this.look = SEASONS[season];
+    this.lookFrom = this.lookTo = this.look;
     this.P = PRESETS[time] as Preset;
     this.skyFrom = this.skyTo = this.P;
     this.callbacks = callbacks;
@@ -237,10 +242,19 @@ export class Game {
     this.buildGulls();
     this.weather = new WeatherFx({ P, low: !q.post, sky: sky.material as THREE.ShaderMaterial, water: this.waterMat, hemi, sun: this.sun, gulls: this.gulls });
     this.root.add(this.weather.group);
+    this.seasonFx = new SeasonFx(!q.post, Math.min(window.devicePixelRatio || 1, q.dpr));
+    this.root.add(this.seasonFx.group);
     this.applySky();
   }
 
+  private tint = new THREE.Color();
   private sky!: THREE.ShaderMaterial;
+  /** Current season look (a blend while the season changes). */
+  private look: SeasonLook;
+  private lookFrom: SeasonLook;
+  private lookTo: SeasonLook;
+  private lookK = 1;
+  private seasonFx!: SeasonFx;
 
   /** Changes the time of day: the sky, light and water blend over ~2.5 s (or at once with `instant`). */
   setTime(id: TimeOfDay, instant = false) {
@@ -250,10 +264,23 @@ export class Game {
     if (instant) { this.P = to; this.applySky(); }
   }
 
+  /** Changes the season: land colours, trees, sea tint and what floats in the air blend over ~2.5 s. */
+  setSeason(id: SeasonId, instant = false) {
+    const to = SEASONS[id];
+    if (to === this.lookTo && this.lookK >= 1) return;
+    this.lookFrom = this.look; this.lookTo = to; this.lookK = instant ? 1 : 0;
+    if (instant) { this.look = to; this.applySky(); }
+  }
+
   /** Pushes the current preset into the water, sky, sun, lights and window glow. */
   private applySky() {
     const P = this.P, wu = this.waterMat.uniforms;
-    wu.uDeep.value.set(P.waterDeep); wu.uShallow.value.set(P.waterShallow); wu.uFoam.value.set(P.foam);
+    const L = this.look;
+    wu.uDeep.value.set(P.waterDeep).lerp(this.tint.set(L.waterTint), L.waterAmt);
+    wu.uShallow.value.set(P.waterShallow).lerp(this.tint.set(L.waterTint), L.waterAmt);
+    wu.uFoam.value.set(P.foam);
+    applySeasonLook(L);
+    this.weather.snowy = L.snowy;
     wu.uNight.value = P.dark;
     const d = sunDirOf(P);
     (this.sun.userData.dir as THREE.Vector3).set(d.x, d.y, d.z);
@@ -628,8 +655,15 @@ export class Game {
       this.P = this.skyK >= 1 ? this.skyTo : mixPreset(this.skyFrom, this.skyTo, e);
       this.applySky();
     }
+    if (this.lookK < 1) {
+      this.lookK = Math.min(1, this.lookK + dt / 2.5);
+      const e = this.lookK * this.lookK * (3 - 2 * this.lookK);
+      this.look = this.lookK >= 1 ? this.lookTo : mixValues(this.lookFrom, this.lookTo, e);
+      this.applySky();
+    }
     // weather first: this frame's wave boost is shared by the buoyancy below and the water shader
     this.weather.update(dt, t, { x: this.boat.x, z: this.boat.z, captainLevel: this.captainLevel, atSea: !this.dockedAt, zones: ZONES, scene: this.root.parent, camPos: this.camPos, camTarget: this.camTarget });
+    this.seasonFx.update(t, this.look, { camPos: this.camPos, camTarget: this.camTarget, rain: this.weather.rainNow, wind: this.weather.windNow, dark: this.P.dark, fov: camera.fov, height: innerHeight });
     const def = this.effectiveBoatDef();
     const captureRadius = def.length * 1.4 + 3;
     this.dockCooldown = Math.max(0, this.dockCooldown - dt);
@@ -686,8 +720,10 @@ export class Game {
     o.position.set(b.x, (hF + hB + hL + hR) / 4 + 0.05, b.z);
     o.rotation.order = 'YXZ';
     // kid concession (GDD §11.2): roll and pitch are capped, so even storm waves only rock the boat
+    // big ships ride out the waves (BoatDef.sway): the steamer rocks half as much, the ship hardly at all
+    const sway = def.sway ?? 1;
     const tilt = (a: number) => Math.max(-0.22, Math.min(0.22, a));
-    o.rotation.set(tilt(Math.atan2(hR - hL, W * 2) * 0.8 + this.lean), b.yaw, tilt(Math.atan2(hF - hB, L * 2) * 0.8));
+    o.rotation.set(tilt(Math.atan2(hR - hL, W * 2) * 0.8 * sway + this.lean), b.yaw, tilt(Math.atan2(hF - hB, L * 2) * 0.8 * sway));
 
     // --- rowing and crew
     const moving = Math.abs(b.speed) > 0.2;

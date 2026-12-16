@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fbm, smoothstep, mulberry } from './noise';
 import type { IslandDef, IslandLobe, ZoneDef } from '../content/types';
+import { LAND, floraMaterials, seasonedMaterial } from './season';
 
 /** Polynomial smooth maximum: like Math.max, but blends two lobes into one rounded outline. */
 function smax(a: number, b: number, k: number) {
@@ -93,6 +94,7 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
   geo.computeVertexNormals();
   const pos = geo.attributes.position, nrm = geo.attributes.normal;
   const col = new Float32Array(pos.count * 3);
+  const season = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i += 3) {
     const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
@@ -100,21 +102,25 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
     const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
     const ny = nrm.getY(i);
     const n = fbm(x * 0.15, z * 0.15);
-    if (y < -0.1) c.copy(COL.under);
-    else if (y < 0.35) c.copy(is.terrain === 'volcanic' ? COL.ash : COL.wetSand);
-    else if (y < 1.0) c.copy(is.terrain === 'volcanic' ? COL.basalt : COL.sand);
-    else if (is.terrain === 'volcanic' && y > 2.5) c.copy(n > 0.58 ? COL.rust : n > 0.42 ? COL.basalt : COL.basaltDark);
-    else if (ny < 0.72 && y > 1.6) c.copy(n > 0.5 ? COL.rock : COL.rockDark);
+    let kind: number = LAND.grass;
+    if (y < -0.1) { c.copy(COL.under); kind = LAND.other; }
+    else if (y < 0.35) { c.copy(is.terrain === 'volcanic' ? COL.ash : COL.wetSand); kind = LAND.other; }
+    else if (y < 1.0) { c.copy(is.terrain === 'volcanic' ? COL.basalt : COL.sand); kind = is.terrain === 'volcanic' ? LAND.rock : LAND.sand; }
+    else if (is.terrain === 'volcanic' && y > 2.5) { c.copy(n > 0.58 ? COL.rust : n > 0.42 ? COL.basalt : COL.basaltDark); kind = LAND.rock; }
+    else if (ny < 0.72 && y > 1.6) { c.copy(n > 0.5 ? COL.rock : COL.rockDark); kind = LAND.rock; }
     else if (is.beds && ny > 0.9 && y > 1.2 && Math.hypot(x - is.x, z - is.z) < is.radius * 0.8 && n > 0.36) {
       // vegetable beds: brown furrows with green rows, slanted across the island
       const row = Math.floor((x * 0.82 + z * 0.57) / 1.5);
-      c.copy(row % 2 ? COL.soil : (row % 4 === 0 ? COL.grassA : COL.leafRow));
+      c.copy(row % 2 ? COL.soil : (row % 4 === 0 ? COL.grassA : COL.leafRow)); kind = LAND.other;
     }
     else c.copy(n > 0.55 ? COL.grassA : n > 0.4 ? COL.grassB : COL.grassDark);
+    const flat = (Math.sin(x * 12.9898 + z * 78.233 + is.seed) * 43758.5453) % 1;
+    for (let k = 0; k < 3; k++) { season[(i + k) * 3] = kind; season[(i + k) * 3 + 1] = ny; season[(i + k) * 3 + 2] = Math.abs(flat); }
     for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+  geo.setAttribute('aSeason', new THREE.BufferAttribute(season, 3));
+  const mesh = new THREE.Mesh(geo, seasonedMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return mesh;
@@ -155,6 +161,8 @@ export function buildFlora(islands: IslandDef[], height: HeightFn, avoid: { x: n
     palmTrunk: { geo: new THREE.CylinderGeometry(0.1, 0.16, 2.6, 5).translate(0, 1.3, 0), mat: mat('#a87a4c'), m: [] },
     palmLeaves: { geo: palmLeaves(), mat: mat('#4fae4a'), m: [] },
   };
+  floraMaterials.crown = parts.crown.mat as THREE.MeshStandardMaterial; floraMaterials.crown2 = parts.crown2.mat as THREE.MeshStandardMaterial;
+  floraMaterials.pine = parts.pine.mat as THREE.MeshStandardMaterial; floraMaterials.palmLeaves = parts.palmLeaves.mat as THREE.MeshStandardMaterial;
   const rnd = mulberry(7);
   const o = new THREE.Object3D();
   for (const is of islands) {

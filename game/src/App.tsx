@@ -43,7 +43,7 @@ export default function App() {
       consumeMotorFuel(units);
       if (motorFuel > 0 && motorFuel <= units) playVoice(FUEL_EMPTY_LINE.id, lang);
     },
-  }, useSky.getState().time), []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, useSky.getState().time, useSky.getState().season), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const unlock = () => soundscape.unlock();
@@ -61,6 +61,8 @@ export default function App() {
   const skyTime = useSky((s) => s.time);
   const skyWeather = useSky((s) => s.weather);
   useEffect(() => { game.setTime(skyTime); }, [game, skyTime]);
+  const skySeason = useSky((s) => s.season);
+  useEffect(() => { game.setSeason(skySeason); }, [game, skySeason]);
   useEffect(() => { game.weather.controller.setManual(skyWeather === 'auto' ? null : skyWeather); }, [game, skyWeather]);
 
   // sync boat paint & speed upgrades into the 3D sea world
