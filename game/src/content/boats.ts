@@ -17,6 +17,7 @@ export const BOATS: BoatDef[] = [
     id: 'motorboat', name: { kk: 'Моторлы қайық', ru: 'Моторная лодка' }, model: 'models/boat_motorboat.glb', scale: 1.25,
     length: 8.0, beam: 2.8, maxSpeed: 8.0, accel: 3.5, turnRate: 1.1, passengers: 3, cargo: 3, level: 5, price: 25,
     captainSeat: [-0.6, 0.5, -0.22, 0], helperSeat: [-0.6, 0.5, 0.35, 0],
+    cargoSpots: [[-1.53, 0.45, -0.33], [-1.53, 0.45, 0.33], [-1.94, 0.45, 0]],
   },
   {
     id: 'steamer', name: { kk: 'Пароход', ru: 'Пароход' }, model: 'models/boat_steamer.glb', scale: 1.25,

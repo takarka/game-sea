@@ -7,6 +7,36 @@ import type { ResidentDef } from './types';
  */
 export const RESIDENTS: ResidentDef[] = [
   {
+    id: 'archie', name: { kk: 'Арчи жанат', ru: 'Енот Арчи' }, species: 'raccoon', color: '#9da1ac', home: 'island_city',
+    portrait: 'portraits/archie.svg',
+    greeting: { id: 'archie_hello', speaker: 'archie', kk: 'Үлкен портқа қош келдің!', ru: 'Добро пожаловать в большой порт!' },
+  },
+  {
+    id: 'ayan', name: { kk: 'Аян кәмшат', ru: 'Выдра Аян' }, species: 'otter', color: '#c08a55', home: 'volcanic_island',
+    portrait: 'portraits/ayan.svg',
+    greeting: { id: 'ayan_hello', speaker: 'ayan', kk: 'Аралымызға қош келдің!', ru: 'Добро пожаловать на наш остров!' },
+  },
+  {
+    id: 'mira', name: { kk: 'Мира кәмшат', ru: 'Выдра Мира' }, species: 'otter', color: '#a16b4c', home: 'fishing_village',
+    portrait: 'portraits/mira.svg',
+    greeting: { id: 'mira_hello', speaker: 'mira', kk: 'Ауылымызға қош келдің!', ru: 'Добро пожаловать в нашу деревню!' },
+  },
+  {
+    id: 'keeper', name: { kk: 'Шамшырақшы Самат', ru: 'Смотритель Самат' }, species: 'human', color: '#f2bd8b', home: 'lighthouse',
+    portrait: 'portraits/keeper.svg',
+    greeting: { id: 'keeper_hello', speaker: 'keeper', kk: 'Қош келдің, капитан!', ru: 'Добро пожаловать, капитан!' },
+  },
+  {
+    id: 'aisha', name: { kk: 'Айша панда', ru: 'Панда Айша' }, species: 'panda', color: '#f8f5e9', home: 'bamboo',
+    portrait: 'portraits/aisha.svg',
+    greeting: { id: 'aisha_hello', speaker: 'aisha', kk: 'Сәлем, капитан!', ru: 'Привет, капитан!' },
+  },
+  {
+    id: 'tomi', name: { kk: 'Томи тасбақа', ru: 'Черепашка Томи' }, species: 'turtle', color: '#91bd62', home: 'turtle_beach',
+    portrait: 'portraits/tomi.svg',
+    greeting: { id: 'tomi_hello', speaker: 'tomi', kk: 'Жағажайға қош келдің!', ru: 'Добро пожаловать на пляж!' },
+  },
+  {
     id: 'akzhan', name: { kk: 'Ақжан', ru: 'Ақжан' }, species: 'rabbit', color: '#ffffff', home: 'carrot', model: 'models/characters/akzhan.glb',
     greeting: { id: 'akzhan_hello', speaker: 'akzhan', kk: 'Сәлем, капитан!', ru: 'Привет, капитан!' },
   },

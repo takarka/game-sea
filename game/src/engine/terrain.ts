@@ -17,6 +17,10 @@ export function makeTerrain(islands: IslandDef[]) {
       if (f > 0) {
         e = -0.5 + is.height * Math.pow(smoothstep(0, 1, f * 1.25), 1.35);
         e += (fbm(x * 0.12 + is.seed, z * 0.12) - 0.5) * 1.8 * smoothstep(0.15, 0.6, f);
+        if (is.terrain === 'volcanic') {
+          const cone = Math.max(0, 1 - Math.hypot(dx, dz) / (is.radius * 0.74));
+          e += 14 * cone - 3.2 * smoothstep(0.76, 1, cone);
+        }
       } else e = -0.5 + f * 9;
       hmax = Math.max(hmax, e);
     }
@@ -30,6 +34,7 @@ const C = (h: string) => new THREE.Color(h);
 const COL = {
   wetSand: C('#d6b273'), sand: C('#f3d995'), grassA: C('#8fca5c'), grassB: C('#62ad4f'),
   grassDark: C('#4b9447'), rock: C('#a39a8c'), rockDark: C('#857d72'), under: C('#c9a96c'),
+  ash: C('#a18d76'), basalt: C('#88776e'), basaltDark: C('#6d6473'), rust: C('#b58167'),
 };
 
 /** Flat-shaded low-poly land mesh with vertex colours, one per island (cheap culling). */
@@ -56,8 +61,9 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
     const ny = nrm.getY(i);
     const n = fbm(x * 0.15, z * 0.15);
     if (y < -0.1) c.copy(COL.under);
-    else if (y < 0.35) c.copy(COL.wetSand);
-    else if (y < 1.0) c.copy(COL.sand);
+    else if (y < 0.35) c.copy(is.terrain === 'volcanic' ? COL.ash : COL.wetSand);
+    else if (y < 1.0) c.copy(is.terrain === 'volcanic' ? COL.basalt : COL.sand);
+    else if (is.terrain === 'volcanic' && y > 2.5) c.copy(n > 0.58 ? COL.rust : n > 0.42 ? COL.basalt : COL.basaltDark);
     else if (ny < 0.72 && y > 1.6) c.copy(n > 0.5 ? COL.rock : COL.rockDark);
     else c.copy(n > 0.55 ? COL.grassA : n > 0.4 ? COL.grassB : COL.grassDark);
     for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
@@ -70,9 +76,14 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
 }
 
 /** Seabed depth baked into a texture for the water shader (shallow colour + shore foam). */
-export function buildDepthTexture(zone: ZoneDef, height: HeightFn) {
+export function buildDepthTexture(zones: readonly ZoneDef[], height: HeightFn) {
   const N = 512, data = new Uint8Array(N * N * 4);
-  const ext = zone.radius + 30, [cx, cz] = zone.center;
+  const bounds = ([0, 1] as const).map((axis) => ({
+    min: Math.min(...zones.map((zone) => zone.center[axis] - zone.radius)),
+    max: Math.max(...zones.map((zone) => zone.center[axis] + zone.radius)),
+  }));
+  const [cx, cz] = bounds.map(({ min, max }) => (min + max) / 2);
+  const ext = Math.max(...bounds.map(({ min, max }) => (max - min) / 2)) + 30;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = cx - ext + ((i + 0.5) / N) * ext * 2;
     const z = cz - ext + ((j + 0.5) / N) * ext * 2;

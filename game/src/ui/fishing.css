@@ -1,0 +1,52 @@
+.fishing-game { display: grid; gap: 14px; }
+.fishing-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fishing-head .voice-btn, .fishing-copy .voice-btn { width: 44px; height: 44px; background: var(--lagoon); }
+.fishing-play { display: grid; gap: 9px; }
+.hud .fishing-pond, .fishing-pond {
+  display: grid;
+  min-width: 0;
+  min-height: 168px;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid #338297;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 30% 18%, #d0fcf740 0 26%, transparent 27%),
+    repeating-linear-gradient(174deg, transparent 0 26px, #d7fcff40 27px 30px, transparent 32px 47px),
+    linear-gradient(#a7e7e6, #5abac8);
+  color: var(--navy);
+}
+.fishing-pond strong { padding: 7px 14px; border: 2px solid var(--navy); border-radius: 99px; background: var(--paper); font-size: 17px; font-weight: 900; }
+.fishing-pond > .ui-icon { width: 68px; height: 68px; }
+.fishing-catch > .pic { width: 108px; height: 108px; }
+.fishing-float {
+  width: 28px;
+  height: 49px;
+  border: 2px solid var(--navy);
+  border-radius: 60% 60% 48% 48%;
+  background: linear-gradient(#e57960 0 52%, #fff3db 53%);
+  box-shadow: 0 8px 0 -3px #337e9560, 0 0 0 7px #f0fffc44;
+  animation: fishing-bob 1.65s ease-in-out infinite alternate;
+}
+.fishing-biting .fishing-float { animation: fishing-bob .34s ease-in-out infinite alternate; box-shadow: 0 0 0 11px #fff3dbad; }
+.fishing-biting strong { background: #ffd76b; }
+.fishing-pond[aria-disabled='true'] { cursor: default; }
+@keyframes fishing-bob { to { transform: translateY(7px) rotate(9deg); } }
+.fishing-copy { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.fishing-copy p { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.23; }
+.fishing-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fishing-actions .action { flex: 1; }
+.fish-cargo { display: flex; align-items: center; gap: 8px; margin: 0; width: fit-content; padding: 4px 10px; border-radius: 10px; background: var(--lagoon); font-weight: 800; }
+.fish-cargo .pic { width: 26px; height: 26px; }
+@media (max-height: 460px) and (min-width: 520px) {
+  .fishing-game { gap: 8px; }
+  .fishing-play { grid-template-columns: 1fr 1fr; align-items: center; }
+  .hud .fishing-pond { min-height: 118px; }
+  .fishing-pond > .ui-icon { width: 42px; height: 42px; }
+  .fishing-catch > .pic { width: 76px; height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fishing-float, .fishing-biting .fishing-float { animation: none; }
+}

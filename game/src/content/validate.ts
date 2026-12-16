@@ -1,7 +1,10 @@
-import type { IslandDef, MissionDef, Phrase, Text } from './types';
+import type { IslandDef, MissionDef, ParcelSpec, Phrase, Text } from './types';
 import { LANGS } from './types';
 import { BOATS, ZONES, ISLANDS, RESIDENTS, MISSIONS, LEVELS } from './index';
 import { WORKSHOP_PHRASES } from './workshop';
+import { FISHING_LINES } from './fishing';
+import { FUEL_EMPTY_LINE } from './fuel';
+import { unloadParcels } from './parcels';
 
 /** Checks all content for broken references and missing translations. Returns a list of problems. */
 export function validateContent(): string[] {
@@ -58,7 +61,7 @@ export function validateContent(): string[] {
     if (!m.steps.length) err(`${w}: no steps`);
     phrases.push(m.intro, m.done);
     let aboard = new Set<string>();
-    let parcels = 0;
+    let parcels: ParcelSpec[] = [];
     m.steps.forEach((s, k) => {
       const ws = `${w} step ${k + 1} (${s.type})`;
       if ('at' in s && !portIds.has(s.at)) err(`${ws}: ${s.at} is not a port`);
@@ -68,15 +71,25 @@ export function validateContent(): string[] {
         if (!aboard.has(s.resident)) err(`${ws}: ${s.resident} is not on board`);
         aboard.delete(s.resident);
       }
-      if (s.type === 'load_parcels') parcels += s.parcels.reduce((a, p) => a + p.count, 0);
-      if (s.type === 'unload_parcels') { if (!parcels) err(`${ws}: nothing to unload`); parcels = 0; }
+      if (s.type === 'load_parcels') {
+        if (!s.parcels.length || s.parcels.some(({ count }) => !Number.isInteger(count) || count < 1)) err(`${ws}: invalid parcel amount`);
+        parcels.push(...s.parcels);
+        if (s.hint) text(`${ws} hint`, s.hint);
+      }
+      if (s.type === 'unload_parcels') {
+        if (s.parcels && (!s.parcels.length || s.parcels.some(({ count }) => !Number.isInteger(count) || count < 1))) err(`${ws}: invalid delivery amount`);
+        const remaining = unloadParcels(parcels, s.parcels);
+        if (!parcels.length || !remaining) err(`${ws}: required parcels are missing`);
+        if (remaining) parcels = remaining;
+        if (s.hint) text(`${ws} hint`, s.hint);
+      }
       if (s.type === 'collect' && s.count < 1) err(`${ws}: count < 1`);
     });
     if (aboard.size) err(`${w}: passengers never dropped: ${[...aboard].join(', ')}`);
-    if (parcels) err(`${w}: parcels never unloaded`);
+    if (parcels.length) err(`${w}: parcels never unloaded`);
     if (m.reward.shells < 0 || m.reward.shells > 20) err(`${w}: reward should be 0–20 shells (kids count to 20)`);
   });
-  phrases.push(...Object.values(WORKSHOP_PHRASES));
+  phrases.push(...Object.values(WORKSHOP_PHRASES), ...Object.values(FISHING_LINES), FUEL_EMPTY_LINE);
   BOATS.forEach((b, k) => {
     if (k && b.price <= BOATS[k - 1].price) err(`boat ${b.id}: price must grow`);
     if (k && b.level < BOATS[k - 1].level) err(`boat ${b.id}: level must not drop`);
@@ -90,5 +103,5 @@ export function validateContent(): string[] {
 
 /** All spoken phrases (for the voice generator). */
 export function allPhrases(): Phrase[] {
-  return [...RESIDENTS.map((r) => r.greeting), ...MISSIONS.flatMap((m) => [m.intro, m.done]), ...Object.values(WORKSHOP_PHRASES)];
+  return [...RESIDENTS.map((r) => r.greeting), ...MISSIONS.flatMap((m) => [m.intro, m.done]), ...Object.values(WORKSHOP_PHRASES), ...Object.values(FISHING_LINES), FUEL_EMPTY_LINE];
 }

@@ -5,7 +5,7 @@ import type { Obstacle, V2 } from './ports';
 /** Boat motion on the water plane. Pure data → easy to test, independent of rendering. */
 export interface BoatState { x: number; z: number; yaw: number; speed: number; yawRate: number }
 export interface Controls { throttle: number; steer: number }
-export interface World { ground: HeightFn; obstacles: Obstacle[]; zone: ZoneDef }
+export interface World { ground: HeightFn; obstacles: Obstacle[]; sailingZones: readonly ZoneDef[] }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -30,14 +30,21 @@ function distToSeg(p: V2, a: V2, b: V2) {
   return { d: Math.hypot(p.x - cx, p.z - cz), nx: p.x - cx, nz: p.z - cz };
 }
 
+/** Inside an overlap, use the zone with the most room before the edge. */
+export function sailingZoneAt(x: number, z: number, zones: readonly ZoneDef[]) {
+  const clearance = (zone: ZoneDef) => zone.radius - Math.hypot(x - zone.center[0], z - zone.center[1]);
+  return zones.reduce((best, zone) => clearance(zone) > clearance(best) ? zone : best);
+}
+
 export function stepBoat(s: BoatState, c: Controls, def: BoatDef, dt: number, w: World): BoatState {
   // zone edge: a soft current turns the boat back towards the middle
-  const [cx, cz] = w.zone.center;
+  const area = sailingZoneAt(s.x, s.z, w.sailingZones);
+  const [cx, cz] = area.center;
   const fromC = Math.hypot(s.x - cx, s.z - cz);
   let steer = c.steer;
-  if (fromC > w.zone.radius - 12) {
+  if (fromC > area.radius - 12) {
     const home = wrapAngle(Math.atan2(-(cz - s.z), cx - s.x) - s.yaw);
-    const k = clamp((fromC - (w.zone.radius - 12)) / 12, 0, 1);
+    const k = clamp((fromC - (area.radius - 12)) / 12, 0, 1);
     steer = clamp(steer * (1 - k) + Math.sign(home) * k, -1, 1);
   }
   const target = clamp(c.throttle, -0.3, 1) * def.maxSpeed;
@@ -48,7 +55,10 @@ export function stepBoat(s: BoatState, c: Controls, def: BoatDef, dt: number, w:
   const yawRate = s.yawRate + (wantRate - s.yawRate) * clamp(dt * 4, 0, 1);
   const yaw = wrapAngle(s.yaw + yawRate * dt);
   const f = forward(yaw);
-  let x = s.x + f.x * speed * dt, z = s.z + f.z * speed * dt;
+  const current = area.current;
+  const strength = current ? clamp(1 - Math.hypot(s.x - current.center[0], s.z - current.center[1]) / current.radius, 0, 1) : 0;
+  let x = s.x + (f.x * speed + (current?.velocity[0] ?? 0) * strength) * dt;
+  let z = s.z + (f.z * speed + (current?.velocity[1] ?? 0) * strength) * dt;
   let v = speed;
 
   // land: probe bow, middle and stern; on touch, stop softly and slide back (never sink, never crash)
@@ -68,8 +78,13 @@ export function stepBoat(s: BoatState, c: Controls, def: BoatDef, dt: number, w:
     }
   }
   // hard limit
-  const fc = Math.hypot(x - cx, z - cz);
-  if (fc > w.zone.radius) { x = cx + ((x - cx) / fc) * w.zone.radius; z = cz + ((z - cz) / fc) * w.zone.radius; }
+  const limit = sailingZoneAt(x, z, w.sailingZones);
+  const [limitX, limitZ] = limit.center;
+  const distance = Math.hypot(x - limitX, z - limitZ);
+  if (distance > limit.radius) {
+    x = limitX + ((x - limitX) / distance) * limit.radius;
+    z = limitZ + ((z - limitZ) / distance) * limit.radius;
+  }
   return { x, z, yaw, speed: v, yawRate };
 }
 
