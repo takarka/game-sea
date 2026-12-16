@@ -85,6 +85,26 @@ function makeTrash(kind: number): THREE.Group {
   return g;
 }
 
+function makePumice(index: number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'collect:pumice';
+  const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.43), std('#e6c6a2'));
+  stone.scale.set(1.2, 0.67, 0.88);
+  stone.rotation.set(0.17, index * 0.66, -0.18);
+  stone.position.y = 0.13;
+  stone.castShadow = true;
+  const pore = std('#977763');
+  for (const [x, z, size] of [[-0.15, 0.04, 0.066], [0.09, 0.1, 0.045], [0.19, -0.12, 0.06]]) {
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(size, 7).rotateX(-Math.PI / 2), pore);
+    dot.position.set(x, 0.39 - Math.abs(x) * 0.22, z);
+    group.add(dot);
+  }
+  const ring = makeRing(1.05);
+  ring.position.y = -0.015;
+  group.add(stone, ring);
+  return group;
+}
+
 function makeCrate(color: string): THREE.Group {
   const g = new THREE.Group();
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), std(color));
@@ -203,7 +223,7 @@ export class MissionView {
           const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * step.area.r;
           const x = step.area.x + Math.cos(a) * r, z = step.area.z + Math.sin(a) * r;
           if (this.ground(x, z) > -1.2 || this.litter.some((l) => Math.hypot(l.x - x, l.z - z) < 5)) continue;
-          const obj = makeTrash(n);
+          const obj = step.item === 'pumice' ? makePumice(n) : makeTrash(n);
           this.group.add(obj);
           this.litter.push({ obj, x, z, yaw: rnd() * 6.28, gone: -1 });
           n++;
@@ -261,6 +281,18 @@ export class MissionView {
 
   update(dt: number, t: number, boat: { x: number; z: number }) {
     this.clock = t;
+    if (this.target && this.litterItem === 'pumice') {
+      let closest = Infinity;
+      for (const item of this.litter) {
+        if (item.gone >= 0) continue;
+        const distance = Math.hypot(item.x - boat.x, item.z - boat.z);
+        if (distance < closest) {
+          closest = distance;
+          this.target.x = item.x;
+          this.target.z = item.z;
+        }
+      }
+    }
     if (this.target && this.beacon.visible) {
       const h = this.target.island ? 6.5 : 4.5;
       this.beacon.position.set(this.target.x, h + Math.sin(t * 3) * 0.5, this.target.z);
@@ -293,7 +325,7 @@ export class MissionView {
     } else {
       for (const c of this.trail) c.visible = false;
     }
-    const reach = (this.boatDef?.beam ?? 2) / 2 + 1.6;
+    const reach = Math.max((this.boatDef?.beam ?? 2) / 2 + 1.6, (this.boatDef?.length ?? 4) * 0.35 + 0.45);
     for (const l of this.litter) {
       if (l.gone >= 0) {
         l.gone += dt;

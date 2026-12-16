@@ -1,15 +1,17 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BoatId, KidColor, Lang, MissionStep } from '../content/types';
-import { mission, levelFor, boat as boatDef } from '../content';
+import { island, mission, levelFor, boat as boatDef } from '../content';
 import { MAX_SPEED_UPGRADE, SPEED_UPGRADE_PRICES } from '../content/workshop';
+import { FISH_DELIVERY_PORT, FISH_DELIVERY_SHELLS, FISHING_LEVEL, FISHING_PORT } from '../content/fishing';
+import { MOTOR_FUEL_CAPACITY, REFUEL_PRICE } from '../content/fuel';
 import { progress, startMission, type GameEvent, type MissionRun } from '../engine/missions';
 
 /**
  * Saved progress (localStorage). Bump SAVE_VERSION and add a step to `migrate`
  * when the shape changes, so players never lose their boats after an update.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 6;
 
 export interface SaveData {
   lang: Lang;
@@ -24,6 +26,8 @@ export interface SaveData {
   stars: number;
   completed: Record<string, number>;
   active: MissionRun | null;
+  fishAboard: boolean;
+  motorFuel: number;
 }
 
 /** A short message from Алем after something happened (a passenger boarded, a parcel loaded…). */
@@ -47,6 +51,10 @@ interface Store extends SaveData, Session {
   setDocked: (id: string | null) => void;
   setLoaded: () => void;
   addReward: (shells: number, stars: number) => void;
+  keepFish: () => boolean;
+  deliverFish: () => boolean;
+  consumeMotorFuel: (units: number) => void;
+  refuelMotorboat: () => boolean;
   showOffer: (id: string | null) => void;
   /** Take the task; steps at the current port (e.g. a passenger waiting here) happen right away. */
   accept: (id: string) => void;
@@ -86,6 +94,8 @@ export const useGame = create<Store>()(
       stars: 0,
       completed: {},
       active: null,
+      fishAboard: false,
+      motorFuel: MOTOR_FUEL_CAPACITY,
       dockedAt: null,
       loaded: false,
       offer: null,
@@ -101,6 +111,25 @@ export const useGame = create<Store>()(
       },
       setLoaded: () => set({ loaded: true }),
       addReward: (shells, stars) => set((s) => ({ shells: s.shells + shells, stars: s.stars + stars })),
+      keepFish: () => {
+        const { fishAboard, dockedAt, stars } = get();
+        if (fishAboard || dockedAt !== FISHING_PORT || levelFor(stars) < FISHING_LEVEL) return false;
+        set({ fishAboard: true });
+        return true;
+      },
+      deliverFish: () => {
+        const { fishAboard, dockedAt, shells } = get();
+        if (!fishAboard || dockedAt !== FISH_DELIVERY_PORT) return false;
+        set({ fishAboard: false, shells: shells + FISH_DELIVERY_SHELLS });
+        return true;
+      },
+      consumeMotorFuel: (units) => set((s) => ({ motorFuel: Math.max(0, s.motorFuel - units) })),
+      refuelMotorboat: () => {
+        const { dockedAt, boat, motorFuel, shells } = get();
+        if (!dockedAt || !island(dockedAt).port?.hasShop || boat !== 'motorboat' || motorFuel >= MOTOR_FUEL_CAPACITY || shells < REFUEL_PRICE) return false;
+        set({ shells: shells - REFUEL_PRICE, motorFuel: MOTOR_FUEL_CAPACITY });
+        return true;
+      },
       showOffer: (offer) => set({ offer }),
       accept: (id) => {
         set({ active: startMission(mission(id)), offer: null });
@@ -167,6 +196,8 @@ export const useGame = create<Store>()(
         stars: 0,
         completed: {},
         active: null,
+        fishAboard: false,
+        motorFuel: MOTOR_FUEL_CAPACITY,
         offer: null,
         note: null,
         celebration: null,
@@ -182,7 +213,7 @@ export const useGame = create<Store>()(
         lang: s.lang, muted: s.muted, onboarded: s.onboarded, sessionLimitMin: s.sessionLimitMin,
         boat: s.boat, boats: s.boats,
         boatColor: s.boatColor, speedLevel: s.speedLevel,
-        shells: s.shells, stars: s.stars, completed: s.completed, active: s.active,
+        shells: s.shells, stars: s.stars, completed: s.completed, active: s.active, fishAboard: s.fishAboard, motorFuel: s.motorFuel,
       }),
       migrate: (old, version) => {
         const data = old as SaveData;
@@ -193,6 +224,8 @@ export const useGame = create<Store>()(
           speedLevel: version < 3 ? (data.speedLevel ?? 0) : data.speedLevel,
           onboarded: version < 4 ? (data.onboarded ?? true) : data.onboarded,
           sessionLimitMin: version < 4 ? (data.sessionLimitMin ?? 0) : data.sessionLimitMin,
+          fishAboard: version < 5 ? false : data.fishAboard,
+          motorFuel: version < 6 ? MOTOR_FUEL_CAPACITY : data.motorFuel,
         };
       },
     },

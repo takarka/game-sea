@@ -20,7 +20,12 @@ const symbols = {
   wood: <><rect x="3" y="6" width="18" height="12" rx="2.5" fill="#f5c68c" /><path d="M6 10h3m4 0h5M6 14h12m-7-4 2 4" /></>,
   patch: <><rect x="3" y="7" width="18" height="10" rx="3" transform="rotate(-35 12 12)" fill="#f5c68c" /><path d="m9 10 4 5m-2-6 4 5" /></>,
   splash: <><path d="M12 3c2.5 4 5 6.7 5 10a5 5 0 0 1-10 0c0-3.3 2.5-6 5-10Z" fill="#83d8f1" /><path d="m3 9 1 2m16-2-1 2m-1 7 2 1m-14-1-2 1" /></>,
+  fishing: <><path d="M4 21 12 5a5 5 0 0 1 9 2v5M3 18l4 2" /><path d="M21 12v4a2 2 0 1 1-4 0" /><path d="M3 23h8" stroke="#528eab" /></>,
+  shop: <><path d="M5 9h14l-2 11H7z" fill="#ffd76b" /><path d="m8 9 4-5 4 5M3 9h18m-12 4 1 4m5-4-1 4" /></>,
+  fuel: <><path d="M8 4h8l4 4v12H4V8z" fill="#ffd76b" /><path d="M8 4V2h7m1 2 2-2 4 3-3 2M8 11l8 6m0-6-8 6" /></>,
+  oars: <><path d="m6 5 14 14M18 5 4 19" /><path d="m3 3-1 3 4 4 3-3-4-4zm18 0 1 3-4 4-3-3 4-4z" fill="#ffd76b" /></>,
   trash: <><path d="M5 7h14l-1 14H6z" fill="#a9c6d6" /><path d="M3 7h18M9 7V4h6v3m-5 4v6m4-6v6" /></>,
+  map: <><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3z" fill="#f7dda8" /><path d="M9 3v15m6-12v15" /><circle cx="15.5" cy="10.5" r="1.5" fill="#ef927f" /></>,
 } satisfies Record<string, ReactNode>;
 
 export function UiIcon({ name, className }: { name: keyof typeof symbols; className?: string }) {

@@ -1,4 +1,5 @@
 import type { MissionDef, MissionStep, ParcelSpec } from '../content/types';
+import { unloadParcels } from '../content/parcels';
 
 /** Progress of one active mission (saved in the game save). */
 export interface MissionRun {
@@ -28,8 +29,11 @@ function tryStep(step: MissionStep, run: MissionRun, ev: GameEvent): MissionRun 
       return ev.type === 'docked' && ev.island === step.at ? { ...run, aboard: run.aboard.filter((r) => r !== step.resident) } : null;
     case 'load_parcels':
       return ev.type === 'docked' && ev.island === step.at ? { ...run, cargo: [...run.cargo, ...step.parcels] } : null;
-    case 'unload_parcels':
-      return ev.type === 'docked' && ev.island === step.at ? { ...run, cargo: [] } : null;
+    case 'unload_parcels': {
+      if (ev.type !== 'docked' || ev.island !== step.at) return null;
+      const cargo = unloadParcels(run.cargo, step.parcels);
+      return cargo ? { ...run, cargo } : null;
+    }
     case 'visit':
       return ev.type === 'docked' && ev.island === step.at ? run : null;
     case 'collect': {

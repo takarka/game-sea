@@ -11,6 +11,25 @@ const cyl = (rt: number, rb: number, h: number, m: THREE.Material, s = 10) => ne
 const capsule = (r: number, l: number, m: THREE.Material) => new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 3, 8), m);
 const shadow = <T extends THREE.Object3D>(o: T) => { o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = true; } }); return o; };
 
+export function emergencyOars() {
+  const pair = new THREE.Group();
+  const wood = mat('#c28b56');
+  const shaft = new THREE.BoxGeometry(0.06, 0.06, 1.45);
+  const blade = new THREE.BoxGeometry(0.22, 0.09, 0.48);
+  for (const side of [-1, 1]) {
+    const oar = new THREE.Group();
+    oar.name = side < 0 ? 'Oar_port' : 'Oar_starboard';
+    oar.position.set(-0.62, 0.55, side * 0.32);
+    const handle = new THREE.Mesh(shaft, wood);
+    handle.position.z = side * 0.63;
+    const paddle = new THREE.Mesh(blade, wood);
+    paddle.position.z = side * 1.51;
+    oar.add(handle, paddle);
+    pair.add(oar);
+  }
+  return shadow(pair);
+}
+
 function face(g: THREE.Group, headY: number, r: number) {
   const dark = mat('#23304d'), cheek = mat('#ff9e9e');
   for (const z of [-0.33, 0.33]) { const e = sphere(r * 0.13, dark); e.position.set(r * 0.9, headY + r * 0.08, z * r); g.add(e); }
@@ -79,6 +98,27 @@ export function residentFigure(r: ResidentDef): THREE.Group {
     for (const z of [-1, 1]) {
       const flipper = capsule(0.08, 0.26, fur); flipper.position.set(0.035, 0.38, z * 0.24); flipper.rotation.x = z * 0.68; g.add(flipper);
     }
+  } else if (r.species === 'raccoon') {
+    const ink = mat('#4e5368');
+    const cream = mat('#fff4da');
+    for (const side of [-1, 1]) {
+      const ear = sphere(0.109, fur); ear.position.set(-0.03, 1.22, side * 0.22); g.add(ear);
+      const patch = sphere(0.095, ink); patch.scale.set(0.45, 0.8, 1.1); patch.position.set(0.25, 1.01, side * 0.11); g.add(patch);
+      const eye = sphere(0.021, cream); eye.position.set(0.293, 1.045, side * 0.11); g.add(eye);
+    }
+    const muzzle = sphere(0.14, cream); muzzle.scale.set(0.62, 0.73, 1.18); muzzle.position.set(0.26, 0.92, 0); g.add(muzzle);
+    const nose = sphere(0.044, ink); nose.position.set(0.34, 0.97, 0); g.add(nose);
+    const cap = sphere(0.28, mat('#d57350')); cap.scale.set(1, 0.41, 0.91); cap.position.set(-0.06, 1.23, 0); g.add(cap);
+  } else if (r.species === 'otter') {
+    const cream = mat('#f3d4aa');
+    const muzzle = sphere(0.18, cream); muzzle.scale.set(0.48, 0.68, 1.2); muzzle.position.set(0.26, 0.93, 0); g.add(muzzle);
+    const nose = sphere(0.047, mat('#293649')); nose.position.set(0.35, 0.99, 0); g.add(nose);
+    for (const side of [-1, 1]) {
+      const ear = sphere(0.09, fur); ear.position.set(-0.04, 1.13, side * 0.25); g.add(ear);
+    }
+    const tail = capsule(0.08, 0.42, fur); tail.position.set(-0.3, 0.26, 0); tail.rotation.z = -1.1; g.add(tail);
+    const cap = sphere(0.29, mat('#418e9c')); cap.scale.set(1, 0.42, 0.93); cap.position.set(-0.05, 1.2, 0); g.add(cap);
+    const scarf = cyl(0.25, 0.21, 0.1, mat('#ffca6d')); scarf.position.y = 0.71; g.add(scarf);
   } else if (r.species === 'human') {
     const apron = cyl(0.27, 0.3, 0.5, mat('#3f5e9c')); apron.position.y = 0.45; g.add(apron);
     const beard = sphere(0.22, mat('#f2f2f2')); beard.position.set(0.18, 0.85, 0); g.add(beard);

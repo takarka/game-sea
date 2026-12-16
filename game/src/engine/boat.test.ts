@@ -3,6 +3,7 @@ import { stepBoat, steerTo, dockAssist, type BoatState } from './boat';
 import { boat, canSailInZone, zone, ISLANDS, island, BOATS, ZONES } from '../content';
 import { makeTerrain } from './terrain';
 import { layoutPort, dockFor } from './ports';
+import { waveScaleAt } from './waves';
 
 const def = boat('rowboat');
 const ground = makeTerrain(ISLANDS);
@@ -47,6 +48,34 @@ describe('boat', () => {
       }
       expect(Math.hypot(s.x - target.x, s.z - target.z)).toBeLessThan(sailboat.length);
     }
+  });
+
+  it('drifts in the marked current and stays still outside it', () => {
+    const green = zone('green_islands');
+    const current = green.current!;
+    const openWater = { ground: () => -5, obstacles: [], sailingZones: [green] };
+    const sailboat = boat('sailboat');
+    const [x, z] = current.center;
+    const idle = { throttle: 0, steer: 0 };
+    const centered = { x, z, yaw: 0, speed: 0, yawRate: 0 };
+    const next = stepBoat(centered, idle, sailboat, 1, openWater);
+    expect(next.x).toBeCloseTo(x + current.velocity[0]);
+    expect(next.z).toBeCloseTo(z + current.velocity[1]);
+    const outside = { ...centered, x: x - current.radius - 1 };
+    expect(stepBoat(outside, idle, sailboat, 1, openWater)).toEqual(outside);
+  });
+
+  it('opens rougher water only after the motorboat unlock', () => {
+    const sea = zone('open_sea');
+    expect(canSailInZone(sea, 'sailboat', 5)).toBe(false);
+    expect(canSailInZone(sea, 'motorboat', 4)).toBe(false);
+    expect(canSailInZone(sea, 'motorboat', 5)).toBe(true);
+    const [x, z] = sea.center;
+    expect(waveScaleAt(x - sea.radius, z)).toBe(1);
+    const transition = waveScaleAt(x - sea.radius + 16, z);
+    expect(transition).toBeGreaterThan(1);
+    expect(transition).toBeLessThan(sea.waves);
+    expect(waveScaleAt(x, z)).toBeCloseTo(sea.waves);
   });
 
   it('every port has a mooring spot in open water', () => {

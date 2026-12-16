@@ -55,7 +55,10 @@ export function stepBoat(s: BoatState, c: Controls, def: BoatDef, dt: number, w:
   const yawRate = s.yawRate + (wantRate - s.yawRate) * clamp(dt * 4, 0, 1);
   const yaw = wrapAngle(s.yaw + yawRate * dt);
   const f = forward(yaw);
-  let x = s.x + f.x * speed * dt, z = s.z + f.z * speed * dt;
+  const current = area.current;
+  const strength = current ? clamp(1 - Math.hypot(s.x - current.center[0], s.z - current.center[1]) / current.radius, 0, 1) : 0;
+  let x = s.x + (f.x * speed + (current?.velocity[0] ?? 0) * strength) * dt;
+  let z = s.z + (f.z * speed + (current?.velocity[1] ?? 0) * strength) * dt;
   let v = speed;
 
   // land: probe bow, middle and stern; on touch, stop softly and slide back (never sink, never crash)

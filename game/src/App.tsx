@@ -5,6 +5,9 @@ import { soundscape } from './audio/soundscape';
 import { Game, QUALITY } from './engine/game';
 import { paintHex } from './content/workshop';
 import { levelFor } from './content';
+import { FUEL_EMPTY_LINE } from './content/fuel';
+import { playVoice } from './audio/voice';
+import { LIGHTHOUSE_MISSION_ID } from './content/missions/greenIslands';
 import { GameView } from './scene/GameView';
 import { WorkshopView } from './scene/WorkshopView';
 import { Hud } from './ui/Hud';
@@ -21,6 +24,7 @@ export default function App() {
   const boatColor = useGame((s) => s.boatColor);
   const speedLevel = useGame((s) => s.speedLevel);
   const captainLevel = useGame((s) => levelFor(s.stars));
+  const lighthouseLit = useGame((s) => Boolean(s.completed[LIGHTHOUSE_MISSION_ID]));
   const workshop = useGame((s) => s.workshop);
   const workshopBoat = useGame((s) => s.workshopBoat);
   const loaded = useGame((s) => s.loaded);
@@ -32,6 +36,11 @@ export default function App() {
     onDock: (id) => { useGame.getState().setDocked(id); soundscape.playSfx('dock'); },
     onLeave: () => useGame.getState().setDocked(null),
     onCollect: (item) => { useGame.getState().event({ type: 'collected', item }); soundscape.playSfx('collect'); },
+    onFuelUsed: (units) => {
+      const { motorFuel, consumeMotorFuel, lang } = useGame.getState();
+      consumeMotorFuel(units);
+      if (motorFuel > 0 && motorFuel <= units) playVoice(FUEL_EMPTY_LINE.id, lang);
+    },
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -50,6 +59,13 @@ export default function App() {
   useEffect(() => { game.setBoatColor(paintHex(boatColor)); }, [game, boatColor]);
   useEffect(() => { game.setSpeedLevel(speedLevel); }, [game, speedLevel]);
   useEffect(() => { game.setCaptainLevel(captainLevel); }, [game, captainLevel]);
+  useEffect(() => { game.setLighthouseLit(lighthouseLit); }, [game, lighthouseLit]);
+  useEffect(() => {
+    game.setMotorFuel(useGame.getState().motorFuel);
+    return useGame.subscribe((state, previous) => {
+      if (state.motorFuel !== previous.motorFuel) game.setMotorFuel(state.motorFuel);
+    });
+  }, [game]);
 
   // the world shows the active mission: beacon, litter, parcels and passengers in the boat
   const active = useGame((s) => s.active);
@@ -59,15 +75,10 @@ export default function App() {
   useEffect(() => {
     const id = setInterval(() => {
       if (game.wantsToMove) setSailed(true);
-      soundscape.updateBoat(game.boatDef.id, Math.abs(game.boat.speed) / game.boatDef.maxSpeed);
+      soundscape.updateBoat(game.motorOnOars ? 'rowboat' : game.boatDef.id, Math.abs(game.boat.speed) / game.boatDef.maxSpeed);
     }, 150);
     return () => clearInterval(id);
   }, [game]);
-
-  const leave = () => {
-    const l = game.layouts.find((x) => x.island === game.dockedAt);
-    if (l) game.setDestination(l.dock.x + l.fwd.x * 18, l.dock.z + l.fwd.z * 18);
-  };
 
   return (
     <>
@@ -80,7 +91,16 @@ export default function App() {
         {workshop ? <WorkshopView boatId={workshopBoat ?? boat} boatColor={boatColor} /> : <GameView game={game} />}
       </Canvas>
       {loaded ? (
-        <Hud onLeave={leave} onSailToPort={(id) => game.sailToPort(id)}
+        <Hud
+          onLeave={() => game.leavePort()}
+          onSailToPort={(id) => game.sailToPort(id)}
+          onSetDestination={(x, z) => game.setDestination(x, z)}
+          getWorldState={() => ({
+            x: game.boat.x,
+            z: game.boat.z,
+            yaw: game.boat.yaw,
+            dest: game.destination ? { x: game.destination.x, z: game.destination.z, port: game.destination.port } : null,
+          })}
           onSwap={(id) => { void game.swapBoat(id); }}
           onReset={() => { game.returnHome(); void game.swapBoat('rowboat'); }} showHint={!sailed} />
       ) : <div className="loading"><UiIcon name="sail" className="boat-icon" />{t('loading')}</div>}

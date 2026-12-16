@@ -66,6 +66,14 @@ export interface ZoneDef {
   minLevel: number;
   /** Wave strength multiplier for this zone (1 = lagoon). */
   waves: number;
+  current?: SeaCurrent;
+}
+
+export interface SeaCurrent {
+  center: [number, number];
+  radius: number;
+  /** Flow in metres per second along X and Z. */
+  velocity: [number, number];
 }
 
 export type Species =
@@ -117,6 +125,7 @@ export interface IslandDef {
   trees: number;
   /** Tree look: leafy, pine, palm. */
   flora?: 'leafy' | 'pine' | 'palm' | 'mixed';
+  terrain?: 'volcanic';
   port?: PortDef;
 }
 
@@ -132,9 +141,9 @@ export interface ParcelSpec { color: KidColor; count: number }
 export type MissionStep =
   | { type: 'board_passenger'; resident: string; at: string }
   | { type: 'drop_passenger'; resident: string; at: string }
-  | { type: 'load_parcels'; parcels: ParcelSpec[]; at: string }
-  | { type: 'unload_parcels'; at: string }
-  | { type: 'collect'; item: 'trash' | 'ball' | 'bottle'; count: number; area: { x: number; z: number; r: number } }
+  | { type: 'load_parcels'; parcels: ParcelSpec[]; at: string; hint?: Text }
+  | { type: 'unload_parcels'; at: string; parcels?: ParcelSpec[]; hint?: Text }
+  | { type: 'collect'; item: 'trash' | 'ball' | 'bottle' | 'pumice'; count: number; area: { x: number; z: number; r: number } }
   | { type: 'visit'; at: string };
 
 export interface MissionDef {

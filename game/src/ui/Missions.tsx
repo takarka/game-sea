@@ -1,14 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
-import { mission, missionsAt, levelFor, resident } from '../content';
+import { island, mission, missionsAt, levelFor, resident } from '../content';
 import type { MissionDef } from '../content/types';
 import { tx } from '../i18n';
 import { useNav } from '../state/nav';
 import { useGame } from '../state/store';
 import { CardPic, Portrait, Shell, Star } from './icons';
 import { UiIcon } from './UiIcon';
+import { GameDialog } from './GameDialog';
 
 function Reward({ def }: { def: MissionDef }) {
   const { t } = useTranslation();
@@ -20,8 +21,8 @@ function Reward({ def }: { def: MissionDef }) {
   );
 }
 
-function CardRow({ def }: { def: MissionDef }) {
-  return <span className="card-pics" aria-hidden="true">{def.card.map((tk, i) => <CardPic key={i} token={tk} />)}</span>;
+function CardRow({ card }: { card: string[] }) {
+  return <span className="card-pics" aria-hidden="true">{card.map((tk, i) => <CardPic key={i} token={tk} />)}</span>;
 }
 
 /** Task cards on the port's board. Tapping a card opens the islander's request. */
@@ -35,35 +36,12 @@ export function TaskBoard({ island }: { island: string }) {
     <div className="task-board" role="group" aria-label={t('tasks')}>
       {list.map((m) => (
         <button key={m.id} className="task-card" onClick={() => showOffer(m.id)}>
-          <span className="task-illustration"><CardRow def={m} /></span>
+          <span className="task-illustration"><CardRow card={m.card} /></span>
           <strong>{tx(m.title, lang)}</strong>
           <Reward def={m} />
         </button>
       ))}
     </div>
-  );
-}
-
-function MissionDialog({ titleId, onDismiss, children }: { titleId: string; onDismiss: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
-  return (
-    <dialog
-      ref={ref}
-      className="mission-dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); onDismiss(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onDismiss(); }}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <div className="mission-sheet">{children}</div>
-    </dialog>
   );
 }
 
@@ -80,10 +58,10 @@ export function OfferDialog() {
   const def = mission(offer);
   const isActive = active?.id === offer;
   return (
-    <MissionDialog titleId="mission-title" onDismiss={() => showOffer(null)}>
+    <GameDialog titleId="mission-title" onDismiss={() => showOffer(null)}>
       <h2 id="mission-title">{tx(def.title, lang)}</h2>
       <div className="mission-story">
-        <div className="mission-route"><CardRow def={def} /></div>
+        <div className="mission-route"><CardRow card={def.card} /></div>
         <div className="mission-speech">
           <span aria-hidden="true"><Portrait id={def.giver} className="mission-speaker" /></span>
           <div><b>{tx(resident(def.giver).name, lang)}</b><p>{tx(def.intro, lang)}</p></div>
@@ -106,7 +84,7 @@ export function OfferDialog() {
           )}
         </div>
       </div>
-    </MissionDialog>
+    </GameDialog>
   );
 }
 
@@ -118,12 +96,16 @@ export function MissionChip() {
   if (!active) return null;
   const def = mission(active.id);
   const step = def.steps[active.step];
+  const delivery = step?.type === 'unload_parcels' && step.parcels ? {
+    name: tx(island(step.at).name, lang),
+    card: [...step.parcels.map(({ color }) => `parcel:${color}`), 'arrow', `island:${step.at}`],
+  } : null;
   const progress = step?.type === 'collect'
     ? t('missionProgress', { count: active.collected, total: step.count })
     : t('missionStep', { step: active.step + 1, total: def.steps.length });
   return (
-    <button className="mission-chip" onClick={() => showOffer(def.id)} aria-label={`${t('current')}. ${tx(def.title, lang)}. ${progress}`}>
-      <CardRow def={def} />
+    <button className="mission-chip" onClick={() => showOffer(def.id)} aria-label={`${t('current')}. ${tx(def.title, lang)}. ${delivery ? `${delivery.name}. ` : ''}${progress}`}>
+      <CardRow card={delivery?.card ?? def.card} />
       {step?.type === 'collect' ? (
         <b className="chip-count">{active.collected}/{step.count}</b>
       ) : (
@@ -157,9 +139,9 @@ export function NoteBubble() {
   const text = {
     board_passenger: t('noteBoard', { name }),
     drop_passenger: t('noteDrop', { name }),
-    load_parcels: t('noteLoad'),
-    unload_parcels: t('noteUnload'),
-    collect: t('noteCollect', { count: note.count, total: note.total }),
+    load_parcels: s.type === 'load_parcels' && s.hint ? tx(s.hint, lang) : t('noteLoad'),
+    unload_parcels: s.type === 'unload_parcels' && s.hint ? tx(s.hint, lang) : t('noteUnload'),
+    collect: t(s.type === 'collect' && s.item === 'pumice' ? 'noteCollectStone' : 'noteCollect', { count: note.count, total: note.total }),
     visit: t('noteVisit'),
   }[s.type];
   return (

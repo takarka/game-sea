@@ -170,3 +170,27 @@ canvas { display: block; }
 .pc-reset { display: flex; justify-content: center; padding-top: 6px; border-top: 2px dashed rgba(35,48,77,.2); }
 .pc-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; font-size: 14px; }
 .hud .small-btn.danger { color: #c0392b; text-decoration: none; font-weight: 900; }
+
+/* ---------- world map */
+.map-card { background: var(--cream); border: 4px solid var(--navy); border-radius: 28px; padding: 14px 18px; max-width: 680px; width: 100%; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 0 rgba(35,48,77,.3); animation: popc .28s ease-out; }
+.map-card .pc-head h2 { display: inline-flex; align-items: center; gap: 8px; }
+.sea-map { width: 100%; max-height: 62vh; border: 3px solid var(--navy); border-radius: 18px; cursor: crosshair; touch-action: none; user-select: none; }
+.map-bg { fill: #5aa3d6; }
+.map-zone.on { fill: #74c2e8; stroke: rgba(255,255,255,.65); stroke-width: 2; }
+.map-zone.lock { fill: #6994b8; stroke: rgba(35,48,77,.35); stroke-width: 2; stroke-dasharray: 6 5; }
+.map-zone-lbl { font-size: 13px; font-weight: 900; fill: rgba(24,42,74,.78); text-anchor: middle; pointer-events: none; }
+.map-isl { fill: #84c96b; stroke: #23304d; stroke-width: 2.5; }
+.map-isl.volc { fill: #a67c52; }
+.map-isl.lock { fill: #9bb3a0; opacity: .75; }
+.map-isl.goal { stroke: #ffd76b; stroke-width: 4; }
+.map-port { cursor: pointer; }
+.map-dot { fill: #fff; stroke: #23304d; stroke-width: 2; }
+.map-dot.here { fill: #77d7c5; }
+.map-dot.goal { fill: #ffd76b; }
+.map-isl-lbl { font-size: 12px; font-weight: 900; fill: #182a4a; text-anchor: middle; paint-order: stroke; stroke: rgba(255,250,235,.9); stroke-width: 3.5; pointer-events: none; }
+.map-route { stroke: #ffd76b; stroke-width: 3.5; stroke-dasharray: 7 6; stroke-linecap: round; pointer-events: none; }
+.map-pin-ring { fill: rgba(255,215,107,.35); stroke: #ffd76b; stroke-width: 2; pointer-events: none; }
+.map-pin { fill: #ef5350; stroke: #23304d; stroke-width: 2; pointer-events: none; }
+.map-boat { fill: #ffd76b; stroke: #23304d; stroke-width: 2.2; stroke-linejoin: round; pointer-events: none; }
+.map-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.map-hint { font-size: 15px; font-weight: 800; color: var(--navy); }

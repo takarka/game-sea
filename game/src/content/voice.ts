@@ -1,5 +1,7 @@
 import { RESIDENTS, MISSIONS } from './index';
 import { WORKSHOP_PHRASES } from './workshop';
+import { FISHING_LINES } from './fishing';
+import { FUEL_EMPTY_LINE } from './fuel';
 import type { Phrase } from './types';
 
 /** A phrase together with the character who says it (decides the voice). */
@@ -15,5 +17,7 @@ export function voiceLines(): VoiceLine[] {
     ...RESIDENTS.map((r) => ({ phrase: r.greeting, speaker: r.id })),
     ...MISSIONS.flatMap((m) => [m.intro, m.done].map((phrase) => ({ phrase, speaker: phrase.speaker ?? m.giver }))),
     ...Object.values(WORKSHOP_PHRASES).map((p) => ({ phrase: p, speaker: 'sheber' })),
+    ...Object.values(FISHING_LINES).map((phrase) => ({ phrase, speaker: phrase.speaker })),
+    { phrase: FUEL_EMPTY_LINE, speaker: FUEL_EMPTY_LINE.speaker },
   ];
 }

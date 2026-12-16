@@ -20,6 +20,8 @@ function island(kind: string) {
     carrot: <><path d="M30 14 L36 36 L42 14 Z" fill="#ff8a1f" stroke="#c45f10" strokeWidth="2" strokeLinejoin="round"/><path d="M36 14 L32 5 M36 14 L36 4 M36 14 L41 6" stroke="#4caf50" strokeWidth="3" strokeLinecap="round"/></>,
     banana: <><path d="M22 30 C30 34 42 30 46 16 C44 26 34 30 24 26 Z" fill="#ffd23f" stroke="#c9901a" strokeWidth="2" strokeLinejoin="round"/><path d="M46 16 L47 12" stroke="#7a5a2a" strokeWidth="3" strokeLinecap="round"/></>,
     home: <><path d="M22 34 V22 L32 13 L42 22 V34 Z" fill="#f4c95d" stroke="#23304d" strokeWidth="2" strokeLinejoin="round"/><path d="M19 23 L32 11 L45 23" fill="none" stroke="#c5523f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><rect x="29" y="26" width="6" height="8" fill="#7a4a2e"/></>,
+    fishing_village: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="M18 37V26l8-6 8 6v11z" fill="#83cbd8"/><path d="M30 38V23l9-7 9 7v14z" fill="#f4c95d"/><path d="m16 26 10-8 7 5m-5 1 11-10 11 9" fill="none" stroke="#b45a45" strokeWidth="3"/></g>,
+    volcanic_island: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="m16 39 12-23h8l11 23z" fill="#88776e"/><path d="m27 18 4 5 5-5" fill="none" stroke="#efaa6d"/><path d="M34 12q7-4 2-8" fill="none" stroke="#b6b1ac" strokeLinecap="round"/></g>,
   }[kind] ?? <circle cx="32" cy="24" r="8" fill="#4caf50"/>;
   return box(<>
     <ellipse cx="32" cy="50" rx="29" ry="9" fill="#3fb7c4"/>
@@ -51,6 +53,31 @@ const fish = () => box(<>
   <circle cx="22" cy="28" r="4" fill="#23304d"/><circle cx="21" cy="27" r="1.4" fill="#fff"/>
   <path d="M18 37 Q23 42 28 37" fill="none" stroke="#23304d" strokeWidth="2.5" strokeLinecap="round"/>
 </>, 'fish');
+const bulb = () => box(<g stroke="#23304d" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+  <path d="M25 43c0-6-10-11-10-21a17 17 0 0 1 34 0c0 10-10 15-10 21z" fill="#ffd76b"/>
+  <path d="M25 43h14v10l-4 4h-6l-4-4z" fill="#a9c6d6"/>
+  <path d="m27 25 5 7 5-7m-5 7v11" fill="none"/>
+</g>);
+const oil = () => box(<g stroke="#23304d" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+  <path d="M17 27h27l7-9 5 4-9 16v12H17z" fill="#83cbd8"/>
+  <path d="M17 31h-5a7 7 0 0 0 0 14h5m6-18v-7h14v7" fill="none"/>
+  <path d="M31 30c4 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2-6 6-11z" fill="#ffd76b"/>
+</g>);
+const lighthouse = () => box(<g stroke="#23304d" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+  <path d="m25 24-6 31h26l-6-31z" fill="#fff6dd"/>
+  <path d="m22 39-2 9h24l-2-9z" fill="#e16a52"/>
+  <path d="M23 16h18v11H23z" fill="#ffd76b"/>
+  <path d="m20 16 12-9 12 9z" fill="#e16a52"/>
+  <path d="m13 21-7-4m45 4 7-4M28 54v-8h8v8" fill="none"/>
+</g>);
+const pumice = () => box(<g stroke="#23304d" strokeWidth="2.5" strokeLinejoin="round">
+  <path d="m11 36 8-14 14-7 16 6 8 14-9 13-19 3-13-6z" fill="#e6c6a2" />
+  <path d="m11 36 18 5 18-5 10-1-9 13-19 3-13-6z" fill="#c29a7b" />
+  <ellipse cx="26" cy="30" rx="4" ry="2.6" fill="#9b7761" stroke="none" />
+  <ellipse cx="38" cy="24" rx="2.7" ry="2" fill="#9b7761" stroke="none" />
+  <ellipse cx="44" cy="33" rx="3.5" ry="2.4" fill="#9b7761" stroke="none" />
+  <path d="M6 55q6-4 12 0t12 0" fill="none" stroke="#459fba" strokeLinecap="round" />
+</g>);
 
 export function Portrait({ id, className = 'pic' }: { id: string; className?: string }) {
   const src = portraitOf(id);
@@ -69,6 +96,10 @@ export function CardPic({ token }: { token: string }) {
     case 'trash': return trash();
     case 'net': return net();
     case 'fish': return fish();
+    case 'bulb': return bulb();
+    case 'oil': return oil();
+    case 'lighthouse': return lighthouse();
+    case 'pumice': return pumice();
     default: return box(<text x="32" y="40" textAnchor="middle" fontSize="28">?</text>, token);
   }
 }

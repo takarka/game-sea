@@ -9,9 +9,10 @@ import { RESIDENTS } from './residents';
 import { LEVELS } from './levels';
 import { LAGOON_MISSIONS } from './missions/lagoon';
 import { GREEN_ISLANDS_MISSIONS } from './missions/greenIslands';
+import { OPEN_SEA_MISSIONS } from './missions/openSea';
 import type { BoatId, IslandDef, MissionDef, ResidentDef, ZoneDef, BoatDef } from './types';
 
-export const MISSIONS: MissionDef[] = [...LAGOON_MISSIONS, ...GREEN_ISLANDS_MISSIONS];
+export const MISSIONS: MissionDef[] = [...LAGOON_MISSIONS, ...GREEN_ISLANDS_MISSIONS, ...OPEN_SEA_MISSIONS];
 export { BOATS, ZONES, ISLANDS, RESIDENTS, LEVELS };
 
 const byId = <T extends { id: string }>(list: T[]) => new Map(list.map((x) => [x.id, x]));

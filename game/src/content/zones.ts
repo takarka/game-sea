@@ -8,5 +8,10 @@ export const ZONES: ZoneDef[] = [
   {
     id: 'green_islands', name: { kk: 'Жасыл аралдар', ru: 'Зелёные острова' },
     center: [0, 136], radius: 100, minBoat: 'sailboat', minLevel: 3, waves: 1,
+    current: { center: [34, 137], radius: 10, velocity: [0.8, 0.18] },
+  },
+  {
+    id: 'open_sea', name: { kk: 'Ашық теңіз', ru: 'Открытое море' },
+    center: [173, 130], radius: 113, minBoat: 'motorboat', minLevel: 5, waves: 1.38,
   },
 ];
