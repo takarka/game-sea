@@ -82,7 +82,33 @@ const symbols = {
     <path d="M20 22h8v12h-8z" fill={SAND} />
     <path d="M19 4h10" stroke={WOOD} strokeWidth="5" />
   </>,
+  // weather
+  cloud: <>
+    <circle cx="33" cy="15" r="7" fill={SUN} />
+    {cloudShape(PAPER)}
+  </>,
+  rain: <>
+    {cloudShape('#dfe7f1', -5)}
+    <path d="m15 33-3 7m12-7-3 7m12-7-3 7" stroke={LAGOON} strokeWidth="4" />
+    <path d="m15 33-3 7m12-7-3 7m12-7-3 7" />
+  </>,
+  storm: <>
+    {cloudShape('#b9c3d1', -5)}
+    <path d="m26 30-6 8h6l-4 8 10-11h-6l4-5z" fill={SUN} />
+    <path d="m13 33-2 5m24-5-2 5" stroke={LAGOON} strokeWidth="4" />
+  </>,
+  rainbow: <>
+    <path d="M5 38a19 19 0 0 1 38 0" stroke={CORAL} strokeWidth="9" />
+    <path d="M11 38a13 13 0 0 1 26 0" stroke={SUN} strokeWidth="7" />
+    <path d="M16 38a8 8 0 0 1 16 0" stroke={LAGOON} strokeWidth="6" />
+    <path d="M1 38a23 23 0 0 1 46 0M20.5 38a3.5 3.5 0 0 1 7 0" />
+  </>,
 } satisfies Record<string, ReactNode>;
+
+/** A puffy cloud for the weather icons, lifted by `dy`. */
+function cloudShape(fill: string, dy = 0) {
+  return <path d={`M12 ${34 + dy}a7 7 0 0 1 0-14 10 10 0 0 1 19-4 8 8 0 0 1 6 18z`} fill={fill} />;
+}
 
 export type IconName = keyof typeof symbols;
 

@@ -6,7 +6,8 @@ import { PRESETS, type Preset } from './presets';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
 import { layoutPort, withPads, flattenAt, dockFor, dockView, type DockView, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
-import { waveHeight } from './waves';
+import { waveHeight, setCalmSpots } from './waves';
+import { WeatherFx } from './weatherFx';
 import { stepBoat, steerTo, dockAssist, forward, sailingZoneAt, type BoatState, type Controls, type World } from './boat';
 import { residentFigure, buoy, marker, emergencyOars } from './figures';
 import { MOTOR_FUEL_CAPACITY, MOTOR_FUEL_METRES_PER_UNIT, ROWING_SPEED } from '../content/fuel';
@@ -95,6 +96,8 @@ export class Game {
   private oarPhase = 0;
   private crew: { captain: Actor; helper: Actor } | null = null;
   private residents: { id: string; actor: Actor; island: string; phase: number }[] = [];
+  /** Placeholder islanders (no model) that hop on the pier; collected once when the ports are built. */
+  private bobbers: THREE.Object3D[] = [];
   readonly missionView: MissionView;
   readonly pickups: SeaPickups;
   private water: THREE.Mesh;
@@ -105,6 +108,10 @@ export class Game {
   private gulls = new THREE.Group();
   private camTarget = new THREE.Vector3();
   private camPos = new THREE.Vector3();
+  // per-frame scratch vectors (no allocations in update)
+  private tmpLook = new THREE.Vector3();
+  private tmpOffset = new THREE.Vector3();
+  private tmpWant = new THREE.Vector3();
   private lean = 0;
   private wake = 0;
   private callbacks: GameCallbacks;
@@ -119,6 +126,8 @@ export class Game {
   private pieceTops = new Map<string, number>();
   private portGroups = new Map<string, THREE.Group>();
   private currentMarkers = ZONES.flatMap((zone) => zone.current ? [createCurrentMarkers(zone.current)] : []);
+  /** Weather (runtime only): sky, waves, rain, rainbow — see engine/weatherFx.ts. */
+  readonly weather: WeatherFx;
 
   constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
     this.P = PRESETS.morning as Preset;
@@ -159,11 +168,13 @@ export class Game {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), makeSkyMaterial(P));
     sky.frustumCulled = false; sky.renderOrder = -1; this.root.add(sky);
     const depth = buildDepthTexture(ZONES, this.ground);
+    setCalmSpots(this.layouts.map((l) => l.dock)); // weather never makes the water rough at a pier
     this.waterMat = makeWaterMaterial(depth, P);
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(q.waterSize, q.waterSize, q.waterSegments, q.waterSegments).rotateX(-Math.PI / 2), this.waterMat);
     this.water.frustumCulled = false;
     this.root.add(this.water);
-    this.root.add(new THREE.HemisphereLight(P.hemiSky, P.hemiGround, P.hemiIntensity));
+    const hemi = new THREE.HemisphereLight(P.hemiSky, P.hemiGround, P.hemiIntensity);
+    this.root.add(hemi);
     this.sun = new THREE.DirectionalLight(P.sunColor, P.sunIntensity);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(q.shadowMap, q.shadowMap);
@@ -203,6 +214,8 @@ export class Game {
       }
     }
     this.buildGulls();
+    this.weather = new WeatherFx({ P, low: !q.post, sky: sky.material as THREE.ShaderMaterial, water: this.waterMat, hemi, sun: this.sun, gulls: this.gulls });
+    this.root.add(this.weather.group);
   }
 
   /** Loads GLB models (boat, port pieces). Placeholders stay until the models arrive. */
@@ -345,6 +358,7 @@ export class Game {
         f.scale.setScalar(0.85);
         f.userData.bob = k * 1.7;
         f.name = `resident:${r.id}`; // placeholders hop; real models are animated
+        this.bobbers.push(f);
       }
       f.position.set(l.pierEnd.x + l.right.x * along - l.fwd.x * 1.0, 1.0, l.pierEnd.z + l.right.z * along - l.fwd.z * 1.0);
       f.rotation.y = Math.atan2(-l.fwd.z, l.fwd.x); // face the sea
@@ -390,7 +404,10 @@ export class Game {
     const layout = this.layouts.find((port) => port.island === id);
     if (!layout || this.dockedAt === id || !this.canDockAt(id)) return;
     const from = this.layouts.find((port) => port.island === this.dockedAt);
-    const departure = from && this.departurePoint(from, Math.max(14, this.boatDef.length + 6));
+    let departure = from && this.departurePoint(from, Math.max(14, this.boatDef.length + 6));
+    // moored bow-in: back out far enough that a long hull (the big ship) can turn, but only as far as the water
+    // behind the stern stays deep (a neighbouring island can lie straight out from the pier)
+    if (from && departure?.backing) departure = this.departurePoint(from, this.backingRoom(from, Math.max(14, this.boatDef.length * 2 + 6)));
     // far ports: follow the lanes port to port, passing outside each port on the way
     const start = from?.island ?? this.nearestPort();
     const chain = start ? seaPath(start, id, (port) => this.canDockAt(port)) : null;
@@ -425,6 +442,17 @@ export class Game {
     if (!from) return;
     const departure = this.departurePoint(from, Math.max(22, this.boatDef.length * 2 + 6));
     this.aimAt(departure.x, departure.z, undefined, departure);
+  }
+
+  /** How far (up to `want`, at least 14 m) a boat can back straight out of `from` with deep water behind the stern. */
+  private backingRoom(from: PortLayout, want: number): number {
+    const tail = this.boatDef.length / 2 + 4;
+    let room = 14;
+    for (let d = 14; d <= want; d += 2) {
+      if (this.ground(from.dock.x + from.fwd.x * (d + tail), from.dock.z + from.fwd.z * (d + tail)) > -1.2) break;
+      room = d;
+    }
+    return room;
   }
 
   private departurePoint(from: PortLayout, distance: number) {
@@ -525,6 +553,8 @@ export class Game {
 
   update(dt: number, t: number, camera: THREE.PerspectiveCamera) {
     dt = Math.min(dt, 1 / 20);
+    // weather first: this frame's wave boost is shared by the buoyancy below and the water shader
+    this.weather.update(dt, t, { x: this.boat.x, z: this.boat.z, captainLevel: this.captainLevel, atSea: !this.dockedAt, zones: ZONES, scene: this.root.parent, camPos: this.camPos, camTarget: this.camTarget });
     const def = this.effectiveBoatDef();
     const captureRadius = def.length * 1.4 + 3;
     this.dockCooldown = Math.max(0, this.dockCooldown - dt);
@@ -580,7 +610,9 @@ export class Game {
     const o = this.boatObj;
     o.position.set(b.x, (hF + hB + hL + hR) / 4 + 0.05, b.z);
     o.rotation.order = 'YXZ';
-    o.rotation.set(Math.atan2(hR - hL, W * 2) * 0.8 + this.lean, b.yaw, Math.atan2(hF - hB, L * 2) * 0.8);
+    // kid concession (GDD §11.2): roll and pitch are capped, so even storm waves only rock the boat
+    const tilt = (a: number) => Math.max(-0.22, Math.min(0.22, a));
+    o.rotation.set(tilt(Math.atan2(hR - hL, W * 2) * 0.8 + this.lean), b.yaw, tilt(Math.atan2(hF - hB, L * 2) * 0.8));
 
     // --- rowing and crew
     const moving = Math.abs(b.speed) > 0.2;
@@ -633,7 +665,8 @@ export class Game {
       fl.obj.position.set(fl.x, waveHeight(fl.x, fl.z, t) - fl.sink, fl.z);
       fl.obj.rotation.set(Math.sin(t * 1.3 + fl.yaw) * 0.12, fl.yaw, Math.cos(t * 1.1 + fl.yaw) * 0.12);
     }
-    this.root.traverse((ob) => { if (ob.name.startsWith('resident:')) ob.position.y = 1.0 + Math.abs(Math.sin(t * 2 + ob.userData.bob)) * (this.dockedAt ? 0.18 : 0.04); });
+    const hop = this.dockedAt ? 0.18 : 0.04;
+    for (const ob of this.bobbers) ob.position.y = 1.0 + Math.abs(Math.sin(t * 2 + ob.userData.bob)) * hop;
     this.gulls.children.forEach((g, i) => {
       const d = g.userData; const a = t * d.sp + d.ph;
       g.position.set(b.x + Math.cos(a) * d.r, d.h + Math.sin(t + i) * 0.5, b.z + Math.sin(a) * d.r);
@@ -644,15 +677,15 @@ export class Game {
 
     // --- camera follows the boat from a fixed, kid-readable angle
     const zoom = Math.sqrt(def.length / 5.3) * this.camZoom;
-    const look = new THREE.Vector3(b.x + f.x * b.speed * 0.8, 0.8, b.z + f.z * b.speed * 0.8);
-    const offset = new THREE.Vector3(0, 12.5 * zoom, 20 * zoom);
+    const look = this.tmpLook.set(b.x + f.x * b.speed * 0.8, 0.8, b.z + f.z * b.speed * 0.8);
+    const offset = this.tmpOffset.set(0, 12.5 * zoom, 20 * zoom);
     // moored: each port has its own view from the sea, with the island landmark in frame
     const dv = this.dockedAt ? this.dockViews.get(this.dockedAt) : undefined;
     if (dv) {
-      look.lerp(new THREE.Vector3(dv.target.x, dv.target.y, dv.target.z), dv.pull);
+      look.lerp(this.tmpWant.set(dv.target.x, dv.target.y, dv.target.z), dv.pull);
       offset.set(dv.dir.x * dv.dist * zoom, dv.height * zoom, dv.dir.z * dv.dist * zoom);
     }
-    const want = look.clone().add(offset);
+    const want = this.tmpWant.copy(look).add(offset);
     const k = 1 - Math.exp(-dt * 2.5);
     if (this.camPos.lengthSq() === 0) { this.camPos.copy(want); this.camTarget.copy(look); }
     this.camPos.lerp(want, k); this.camTarget.lerp(look, k);

@@ -95,11 +95,11 @@ describe('island shapes and ports', () => {
     }
   });
 
-  // The big ship cannot squeeze past the islet on the Banana lane even with the old round islands
-  // (the lane points in seaRoutes.ts are tuned for smaller boats), so it is left out here.
+  // Every boat, the big ship included (it turns for the next lane point ~24 m early).
   it('boats sail every sea lane from pier to pier', () => {
     const world: World = { ground, obstacles: layouts.flatMap((l) => l.obstacles), sailingZones: ZONES };
-    for (const id of ['rowboat', 'sailboat', 'motorboat', 'steamer'] as const) {
+    const fails: string[] = [];
+    for (const { id } of BOATS) {
       const def = boat(id);
       const port = (p: string) => layouts.find((l) => l.island === p)!;
       for (const [from, list] of Object.entries(SEA_LANES)) for (const to of list) {
@@ -120,8 +120,9 @@ describe('island shapes and ports', () => {
           s = stepBoat(s, c, def, 1 / 60, world);
           arrived = !legs.length && Math.hypot(end.x - s.x, end.z - s.z) < def.length * 1.4 + 3;
         }
-        expect(arrived, `${id}: ${from} → ${to} stopped at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`).toBe(true);
+        if (!arrived) fails.push(`${id}: ${from} → ${to} stopped at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
       }
     }
-  }, 30000);
+    expect(fails).toEqual([]);
+  }, 60000);
 });

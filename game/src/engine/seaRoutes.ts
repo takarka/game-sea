@@ -16,10 +16,11 @@ export const SEA_LANES: Readonly<Record<string, readonly string[]>> = {
 
 /** Extra open-water points on a lane that would otherwise cut across an island (listed for a → b). */
 const LANE_VIA: Readonly<Record<string, readonly { x: number; z: number }[]>> = {
-  // Banana harbour is south-west of Start island, Start's pier faces north: go round its west side
-  'banana>home': [{ x: -48, z: 18 }, { x: -20, z: 55 }],
-  // Carrot harbour is south-east of it: round the east side, outside the small islet
-  'carrot>home': [{ x: 52, z: 24 }, { x: 28, z: 50 }],
+  // Banana harbour is south-west of Start island, Start's pier faces north: go round its west side,
+  // wide of the small islet north-west of Start (the big ship turns for the next point ~24 m early)
+  'banana>home': [{ x: -56, z: 8 }, { x: -62, z: 50 }, { x: -30, z: 66 }, { x: 0, z: 62 }],
+  // Carrot harbour is south-east of it: round the east side, wide of the small islet north-east of Start
+  'carrot>home': [{ x: 60, z: 22 }, { x: 52, z: 56 }, { x: 22, z: 64 }],
 };
 
 /** Open-water points between two neighbouring ports (in sailing order). */

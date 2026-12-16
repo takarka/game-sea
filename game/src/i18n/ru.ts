@@ -151,4 +151,11 @@ export const ru: Record<keyof typeof kk, string> = {
   seaOctopus: 'Осьминог',
   seaDolphin: 'Дельфин',
   seaWhale: 'Кит',
+  // weather
+  weather_cloudy: 'Облачно, дует ветер',
+  weather_rain: 'Идёт дождик',
+  weather_storm: 'Небольшой шторм',
+  weather_rainbow: 'Радуга',
+  weather_say_rain: 'Дождик! Не бойся, капитан, наша лодка крепкая!',
+  weather_say_rainbow: 'Смотри, радуга!',
 };

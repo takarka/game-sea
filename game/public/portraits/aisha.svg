@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" fill="#dff4ee"/>
-  <path d="M0 87c25-15 96-15 120 0v33H0z" fill="#aedace"/>
+  <style>#bare:target~.bg{display:none}</style><g id="bare"/>
+  <rect class="bg" width="120" height="120" fill="#dff4ee"/>
+  <path class="bg" d="M0 87c25-15 96-15 120 0v33H0z" fill="#aedace"/>
   <g stroke="#23304d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M21 120v-10c0-15 17-24 39-24s39 9 39 24v10" fill="#42516a"/>
     <circle cx="30" cy="33" r="16" fill="#42516a"/>

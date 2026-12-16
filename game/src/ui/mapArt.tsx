@@ -91,3 +91,14 @@ export function LandmarkGlyph({ kind, size }: { kind: LandmarkKind; size: number
     </g>
   );
 }
+
+/** Album sticker of a port island: its chart landmark standing on a little sandy island (viewBox 48). */
+export function IslandSticker({ kind, label }: { kind: LandmarkKind; label?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className="pic" role="img" aria-label={label} aria-hidden={label ? undefined : true} {...stroke}>
+      <path d="M2 41c6-3 10-3 15 0s11 3 15 0 10-3 14 0" stroke={LAGOON} strokeWidth="4" />
+      <path d="M5 40c3-6 10-9 19-9s16 3 19 9z" fill={SAND} />
+      <g transform="translate(7.5 1) scale(.69)" strokeWidth="4.3">{glyphs[kind]}</g>
+    </svg>
+  );
+}

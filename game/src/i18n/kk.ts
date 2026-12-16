@@ -149,4 +149,11 @@ export const kk = {
   seaOctopus: 'Сегізаяқ',
   seaDolphin: 'Дельфин',
   seaWhale: 'Кит',
+  // weather
+  weather_cloudy: 'Бұлтты, жел соғып тұр',
+  weather_rain: 'Жаңбыр жауып тұр',
+  weather_storm: 'Шағын дауыл',
+  weather_rainbow: 'Кемпірқосақ',
+  weather_say_rain: 'Жаңбыр! Қорықпа, капитан, біздің қайық мықты!',
+  weather_say_rainbow: 'Қара, кемпірқосақ!',
 };

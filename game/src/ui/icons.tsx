@@ -77,10 +77,12 @@ const pumice = () => box(<g stroke="#23304d" strokeWidth="2.5" strokeLinejoin="r
   <path d="M6 55q6-4 12 0t12 0" fill="none" stroke="#459fba" strokeLinecap="round" />
 </g>);
 
-export function Portrait({ id, className = 'pic' }: { id: string; className?: string }) {
+/** `bare`: the drawn (SVG) portraits without their backdrop, so a locked sticker is the character's silhouette. */
+export function Portrait({ id, className = 'pic', bare }: { id: string; className?: string; bare?: boolean }) {
   const src = portraitOf(id);
   if (!src) return box(<circle cx="32" cy="32" r="24" fill="#ffd8b8"/>, id);
-  return <img src={import.meta.env.BASE_URL + src} alt={id} className={className + ' portrait'} draggable={false} />;
+  const url = import.meta.env.BASE_URL + src + (bare && src.endsWith('.svg') ? '#bare' : '');
+  return <img src={url} alt={id} className={className + ' portrait'} draggable={false} />;
 }
 
 /** One token of MissionDef.card: 'resident:akzhan', 'island:banana', 'parcel:red', 'arrow', 'trash', 'net', 'fish:happy'. */

@@ -25,6 +25,7 @@ import { WorldMap, type MapWorldState } from './WorldMap';
 import { LoadingDock } from './LoadingDock';
 import { PassengerWish } from './PassengerWish';
 import { StickerAlbum, StickerToast } from './StickerAlbum';
+import { WeatherBadge, WeatherNote } from './WeatherBadge';
 
 export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, onSwap, onReset, showHint }: {
   onLeave: () => void;
@@ -120,6 +121,7 @@ export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, on
         <div className="hud-plaques">
           <Plaque icon={<Shell />} value={shells} label={`${t('shells')}: ${shells}`} />
           <Plaque icon={<Star />} value={stars} label={starLabel} progress={starProgress} />
+          {!workshop && <WeatherBadge />}
         </div>
         {boat === 'motorboat' && !workshop && <FuelIndicator fuel={motorFuel} />}
         {port && !workshop && <h1 className="port-sign">{tx(port.name, lang)}</h1>}
@@ -166,6 +168,7 @@ export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, on
           {boardOpen && <TaskBoardDialog island={dockedAt} onClose={() => setBoardOpen(false)} />}
         </>
       )}
+      {!workshop && <WeatherNote />}
       <NoteBubble />
       <StickerToast />
       <OfferDialog />

@@ -7,6 +7,7 @@ import { useGame } from '../state/store';
 import { GameDialog } from './GameDialog';
 import { CardPic, Portrait, Shell } from './icons';
 import { Medal } from './kit';
+import { IslandSticker } from './mapArt';
 import { UiIcon } from './UiIcon';
 import './depth.css';
 
@@ -51,11 +52,14 @@ const SEA_PICS: Record<SeaCreature, ReactNode> = {
   </>),
 };
 
-/** The picture of one sticker. */
-export function StickerPic({ id }: { id: string }) {
+/** The picture of one sticker. `locked`: drawn as a silhouette, so the backdrop is left out. */
+export function StickerPic({ id, locked }: { id: string; locked?: boolean }) {
   const [kind, arg] = id.split(':');
-  if (kind === 'resident') return <Portrait id={arg} />;
-  if (kind === 'island') return <CardPic token={`island:${arg}`} />;
+  if (kind === 'resident') return <Portrait id={arg} bare={locked} />;
+  if (kind === 'island') {
+    const lm = island(arg).landmark;
+    return lm ? <IslandSticker kind={lm.kind} /> : <CardPic token={`island:${arg}`} />;
+  }
   return <>{SEA_PICS[arg as SeaCreature] ?? null}</>;
 }
 
@@ -92,7 +96,7 @@ export function StickerAlbum({ onClose }: { onClose: () => void }) {
                 const got = have.has(id);
                 return (
                   <li key={id} className={got ? 'album-sticker' : 'album-sticker is-locked'} aria-label={got ? stickerName(id, lang, t) : t('albumLocked')}>
-                    <span className="album-art"><StickerPic id={id} /></span>
+                    <span className="album-art"><StickerPic id={id} locked={!got} /></span>
                     {!got && <span className="album-lock" aria-hidden="true"><UiIcon name="lock" /></span>}
                   </li>
                 );

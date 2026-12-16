@@ -141,6 +141,8 @@
 
 /* portrait phones: the task chip gets its own row under the corners */
 @media (max-width: 600px) {
+  /* counters + weather plaque must not run under the map/menu medals: the weather plaque wraps below */
+  .hud-plaques { flex-wrap: wrap; max-width: calc(100vw - var(--safe-l) - var(--safe-r) - 2 * var(--medal) - 28px); }
   .hud .mission-chip { top: calc(var(--safe-t) + var(--medal) + 14px); max-width: calc(100% - 140px); }
   /* the fuel tank sits under the counters: the chip moves right of it */
   .hud:has(.hud-fuel) .mission-chip { left: auto; right: var(--safe-r); transform: none; max-width: calc(100% - 124px); }

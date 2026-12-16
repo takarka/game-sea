@@ -114,8 +114,6 @@
 @keyframes dock-plop { from { transform: translateY(-14px) scale(.6); } to { transform: none; } }
 @keyframes dock-hint { 50% { transform: scale(1.18); } }
 
-/* in port with a mission the bottom-left note would sit on the dock: keep it above */
-.hud:has(.dock) .note { bottom: calc(var(--safe-b) + 190px); }
 
 /* ---------- passenger wish under the task chip */
 .wish {
@@ -224,12 +222,11 @@
 /* ---------- small screens */
 @media (max-width: 600px) {
   /* portrait: the pier spans the width above the bottom-right button */
-  .dock { right: var(--safe-r); max-width: none; bottom: calc(var(--safe-b) + var(--primary) + 22px); }
+  .dock { right: var(--safe-r); max-width: none; bottom: calc(var(--safe-b) + var(--primary) + 34px); }
   .dock-panel { width: 100%; flex-direction: column-reverse; align-items: center; gap: 8px; padding: 10px; }
   .dock-boxes { flex-wrap: wrap; justify-content: center; }
   .hud .dock-box, .dock-box { width: 62px; height: 62px; }
   .dock-bubble { font-size: 17px; }
-  .hud:has(.dock) .note { bottom: calc(var(--safe-b) + var(--primary) + 250px); }
   .wish { top: calc(var(--safe-t) + var(--medal) + 80px); }
   .toast { top: calc(var(--safe-t) + var(--medal) + 150px); }
 }
@@ -245,6 +242,25 @@
   .toast-art { width: 58px; height: 58px; }
   .toast-art .pic, .toast-art .ui-icon { width: 48px; height: 48px; }
   .hud:has(.wish) .toast { top: calc(var(--safe-t) + 126px); }
+}
+/* short landscape phones (844×390, 667×375): the moored boat is in the lower middle of the screen,
+   so the pier folds into a small corner block — boxes in two columns, a smaller boat, a narrow bubble */
+@media (max-height: 430px) and (min-width: 540px) {
+  .dock { gap: 4px; }
+  .dock-face { width: 44px; height: 44px; }
+  .dock-bubble { max-width: 210px; margin-bottom: 4px; padding: 5px 12px; font-size: 15px; }
+  .dock-panel { gap: 8px; padding: 7px 8px; align-items: center; }
+  .dock-boxes { display: grid; grid-template-columns: repeat(2, auto); gap: 6px; }
+  .hud .dock-box, .dock-box { width: 50px; height: 50px; }
+  .dock-boat { width: 112px; height: 72px; }
+  .dock-hull { width: 112px; height: 42px; }
+  .dock-slots { left: 14px; right: 14px; bottom: 24px; gap: 4px; }
+  .dock-slot { width: 30px; height: 30px; border-radius: 8px; }
+}
+@media (max-height: 430px) and (min-width: 540px) and (max-width: 720px) {
+  .hud .dock-box, .dock-box { width: 46px; height: 46px; }
+  .dock-boat { width: 100px; }
+  .dock-hull { width: 100px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dock, .dock-say, .wish, .dock-box.is-wobble, .dock-slot.is-full, .dock-slot.is-hint { animation: none; }
