@@ -11,6 +11,7 @@ export const ZONE_WEATHER_CAP: Record<string, number> = {
   lagoon: 0.5,
   green_islands: 0.72,
   open_sea: 1,
+  ice_north: 0.6,
 };
 export const DEFAULT_WEATHER_CAP = 0.5;
 

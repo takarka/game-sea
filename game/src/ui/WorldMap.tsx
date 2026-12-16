@@ -284,7 +284,7 @@ export function WorldMap({
     : '';
   const px = (x: number, z: number) => `translate(${x} ${z}) scale(${u})`;
   const seaOrder = [...ZONES].sort((a, b) => b.minLevel - a.minLevel);
-  const seaTone: Record<string, string> = { lagoon: '#8fe0d4', green_islands: '#5fc3d8', open_sea: '#4c9fd2' };
+  const seaTone: Record<string, string> = { lagoon: '#8fe0d4', green_islands: '#5fc3d8', open_sea: '#4c9fd2', ice_north: '#8fc3e6' };
 
   let bubble: React.ReactNode = t('mapTapIsland');
   if (destPort) bubble = <><UiIcon name="flag" />{tx(island(destPort).name, lang)}</>;

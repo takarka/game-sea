@@ -20,6 +20,8 @@ function island(kind: string) {
     home: <><path d="M22 34 V22 L32 13 L42 22 V34 Z" fill="#f4c95d" stroke="#23304d" strokeWidth="2" strokeLinejoin="round"/><path d="M19 23 L32 11 L45 23" fill="none" stroke="#c5523f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><rect x="29" y="26" width="6" height="8" fill="#7a4a2e"/></>,
     fishing_village: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="M18 37V26l8-6 8 6v11z" fill="#83cbd8"/><path d="M30 38V23l9-7 9 7v14z" fill="#f4c95d"/><path d="m16 26 10-8 7 5m-5 1 11-10 11 9" fill="none" stroke="#b45a45" strokeWidth="3"/></g>,
     volcanic_island: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="m16 39 12-23h8l11 23z" fill="#88776e"/><path d="m27 18 4 5 5-5" fill="none" stroke="#efaa6d"/><path d="M34 12q7-4 2-8" fill="none" stroke="#b6b1ac" strokeLinecap="round"/></g>,
+    penguin_bay: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="M18 40c0-14 6-22 14-22s14 8 14 22z" fill="#f4f8fb"/><path d="M26 40v-6q6-6 12 0v6z" fill="#5b8fd6"/></g>,
+    polar_island: <g stroke="#23304d" strokeWidth="2" strokeLinejoin="round"><path d="m16 40 9-14 5 5 7-17 8 18 3-3 3 11z" fill="#d6eef7"/></g>,
   }[kind] ?? <circle cx="32" cy="24" r="8" fill="#4caf50"/>;
   return box(<>
     <ellipse cx="32" cy="50" rx="29" ry="9" fill="#3fb7c4"/>

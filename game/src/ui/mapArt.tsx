@@ -72,6 +72,17 @@ const glyphs: Record<LandmarkKind, ReactNode> = {
     {smoke(20, 10)}
     <circle cx="30" cy="6" r="4" fill={SMOKE} />
   </>,
+  igloo: <>
+    <path d="M5 44c0-17 8-27 19-27s19 10 19 27z" fill={PAPER} />
+    <path d="M10 33h28M16 24h16M24 17v7m-8 9v11m16-11v11" strokeWidth="2" />
+    <path d="M19 44v-8q5-6 10 0v8z" fill="#5b8fd6" />
+    <path d="M40 18l6-4m-6 0 6 4" stroke={SUN} strokeWidth="3" />
+  </>,
+  iceberg: <>
+    <path d="M3 45 14 25l6 6 8-24 10 26 4-5 4 17z" fill="#d6eef7" />
+    <path d="M28 7l10 26M20 31l8-8 4 22" strokeWidth="2" stroke="#7bb6d6" />
+    <path d="M3 45h42" />
+  </>,
   clock_tower: <>
     <path d="M15 45V18h18v27z" fill={SAND} />
     <path d="M13 18 24 5l11 13z" fill={CORAL} />

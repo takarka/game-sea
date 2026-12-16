@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>#bare:target~.bg{display:none}</style><g id="bare"/>
+  <rect class="bg" width="120" height="120" fill="#d4e8f2"/>
+  <path class="bg" d="M0 86q23-13 60 0t60 0v34H0z" fill="#b9dcec"/>
+  <g stroke="#23304d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 120v-8q0-26 42-26t42 26v8" fill="#4a8aa6"/>
+    <circle cx="28" cy="38" r="12" fill="#f4f1ea"/>
+    <circle cx="92" cy="38" r="12" fill="#f4f1ea"/>
+    <circle cx="28" cy="38" r="5" fill="#e7c9c2" stroke="none"/>
+    <circle cx="92" cy="38" r="5" fill="#e7c9c2" stroke="none"/>
+    <path d="M20 58q0-30 40-30t40 30v8q0 28-40 28T20 66z" fill="#f4f1ea"/>
+    <ellipse cx="60" cy="72" rx="19" ry="14" fill="#fffdf6"/>
+    <circle cx="44" cy="58" r="3.6" fill="#23304d" stroke="none"/>
+    <circle cx="76" cy="58" r="3.6" fill="#23304d" stroke="none"/>
+    <ellipse cx="60" cy="66" rx="6" ry="4.5" fill="#23304d"/>
+    <path d="M60 71v5m-7 0q3 5 7 0 4 5 7 0" fill="none"/>
+    <path d="M28 98q32 12 64 0l-3 11q-29 7-58 0z" fill="#ffca6d"/>
+  </g>
+</svg>

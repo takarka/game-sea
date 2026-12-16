@@ -80,7 +80,7 @@ export function layoutPort(is: IslandDef, rawHeight: HeightFn, boatBeam = 2.2): 
 /** Radius of the levelled pad under each kind of landmark (0 = stands on the natural ground). */
 const LANDMARK_PAD: Record<LandmarkKind, number> = {
   flag: 2, carrot_mill: 3.2, banana_palms: 3, bamboo_grove: 3.5, turtle_rock: 4.5,
-  lighthouse: 2.6, smokehouse: 2.4, volcano: 0, clock_tower: 2.6,
+  lighthouse: 2.6, smokehouse: 2.4, volcano: 0, clock_tower: 2.6, igloo: 6, iceberg: 5,
 };
 /** Width of a stilt house (metres). */
 export const STILT_HOUSE = 3.2;

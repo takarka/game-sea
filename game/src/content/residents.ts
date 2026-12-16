@@ -58,4 +58,19 @@ export const RESIDENTS: ResidentDef[] = [
     model: 'models/characters/raccoon.glb',
     greeting: { id: 'tapqyr_hello', speaker: 'tapqyr', kk: 'Сәлем! Мен Шебер атаның көмекшісімін!', ru: 'Привет! Я помощник Шебер-аты!' },
   },
+  {
+    id: 'pogo', name: { kk: 'Пого пингвин', ru: 'Пингвин Пого' }, species: 'penguin', color: '#2f3b52', home: 'penguin_bay',
+    portrait: 'portraits/pogo.svg',
+    greeting: { id: 'pogo_hello', speaker: 'pogo', kk: 'Сәлем! Бізде қар да, мұз да көп!', ru: 'Привет! У нас много снега и льда!' },
+  },
+  {
+    id: 'umka', name: { kk: 'Умка ақ аю', ru: 'Медведица Умка' }, species: 'polar_bear', color: '#f4f1ea', home: 'polar_island',
+    portrait: 'portraits/umka.svg',
+    greeting: { id: 'umka_hello', speaker: 'umka', kk: 'Қош келдің! Мұнда жылы шай бар.', ru: 'Добро пожаловать! У нас есть тёплый чай.' },
+  },
+  {
+    id: 'bobo', name: { kk: 'Бобо аю баласы', ru: 'Медвежонок Бобо' }, species: 'polar_bear', color: '#fbf8f1', home: 'penguin_bay',
+    portrait: 'portraits/bobo.svg',
+    greeting: { id: 'bobo_hello', speaker: 'bobo', kk: 'Мен үйге барғым келеді!', ru: 'Я хочу домой!' },
+  },
 ];

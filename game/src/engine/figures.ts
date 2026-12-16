@@ -119,6 +119,26 @@ export function residentFigure(r: ResidentDef): THREE.Group {
     const tail = capsule(0.08, 0.42, fur); tail.position.set(-0.3, 0.26, 0); tail.rotation.z = -1.1; g.add(tail);
     const cap = sphere(0.29, mat('#418e9c')); cap.scale.set(1, 0.42, 0.93); cap.position.set(-0.05, 1.2, 0); g.add(cap);
     const scarf = cyl(0.25, 0.21, 0.1, mat('#ffca6d')); scarf.position.y = 0.71; g.add(scarf);
+  } else if (r.species === 'penguin') {
+    const white = mat('#fbfbf6'), orange = mat('#ff9d3b');
+    const belly = sphere(0.27, white); belly.scale.set(0.55, 1.25, 0.9); belly.position.set(0.1, 0.5, 0); g.add(belly);
+    const mask = sphere(0.22, white); mask.scale.set(0.5, 0.9, 1.0); mask.position.set(0.17, 0.97, 0); g.add(mask);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 6).rotateZ(-Math.PI / 2), orange); beak.position.set(0.36, 0.95, 0); g.add(beak);
+    for (const z of [-1, 1]) {
+      const flipper = capsule(0.055, 0.28, fur); flipper.position.set(-0.02, 0.5, z * 0.3); flipper.rotation.x = z * 0.55; g.add(flipper);
+      const foot = sphere(0.1, orange); foot.scale.set(1.5, 0.35, 1); foot.position.set(0.1, 0.03, z * 0.11); g.add(foot);
+    }
+    const scarf = cyl(0.25, 0.27, 0.1, mat('#e2483a')); scarf.position.y = 0.8; g.add(scarf);
+  } else if (r.species === 'polar_bear') {
+    const cream = mat('#e9dfcf'), ink = mat('#293649');
+    for (const side of [-1, 1]) {
+      const ear = sphere(0.1, fur); ear.position.set(-0.03, 1.24, side * 0.22); g.add(ear);
+      const arm = capsule(0.085, 0.26, fur); arm.position.set(0.04, 0.5, side * 0.27); arm.rotation.x = side * 0.4; g.add(arm);
+    }
+    const muzzle = sphere(0.15, cream); muzzle.scale.set(0.7, 0.7, 1.05); muzzle.position.set(0.26, 0.93, 0); g.add(muzzle);
+    const nose = sphere(0.05, ink); nose.position.set(0.37, 0.97, 0); g.add(nose);
+    const scarf = cyl(0.27, 0.24, 0.11, mat(r.id === 'bobo' ? '#418e9c' : '#e2a23d')); scarf.position.y = 0.75; g.add(scarf);
+    if (r.id === 'bobo') g.scale.setScalar(0.72);
   } else if (r.species === 'human') {
     const apron = cyl(0.27, 0.3, 0.5, mat('#3f5e9c')); apron.position.y = 0.45; g.add(apron);
     const beard = sphere(0.22, mat('#f2f2f2')); beard.position.set(0.18, 0.85, 0); g.add(beard);

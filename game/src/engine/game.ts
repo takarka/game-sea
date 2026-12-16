@@ -25,6 +25,7 @@ import { mulberry } from './noise';
 import { laneVia, seaPath } from './seaRoutes';
 import { createCurrentMarkers, createLighthouse, createVolcanoSteam } from './seaLandmarks';
 import { createLandmarks, type Landmarks } from './landmarks';
+import { floeLayout, floeObstacles, makeFloe } from './iceFloes';
 
 /** Port places the UI can open, and the Blender pieces that stand for them. */
 export type PortPlace = 'workshop' | 'shop' | 'board' | 'pier';
@@ -33,6 +34,11 @@ export interface PortAnchor { place: PortPlace; x: number; y: number; z: number 
 
 /** World scale of characters (Дәулет is ~1.2 m in the model). */
 const CREW_SCALE = 1.1;
+/** Open-water routes into and across the Ice North (floes stay clear of them). */
+const ICE_LANES = [
+  [{ x: -45, z: -51 }, { x: -28, z: -70 }, { x: -40, z: -130 }, { x: -50, z: -190 }],
+  [{ x: -50, z: -190 }, { x: 10, z: -195 }, { x: 50, z: -262 }],
+];
 
 export interface Quality { waterSize: number; waterSegments: number; shadowMap: number; post: boolean; dpr: number }
 export const QUALITY: Record<'low' | 'high', Quality> = {
@@ -167,9 +173,12 @@ export class Game {
     this.layouts = islands.filter((i) => i.port).map((i) => layoutPort(i, raw, def.beam));
     const pads = this.layouts.flatMap((l) => l.pads);
     this.ground = withPads(raw, pads);
+    // ice floes of the Ice North: soft obstacles kept clear of the islands and the sea lanes
+    const iceZone = ZONES.find((zz) => zz.id === 'ice_north');
+    const floes = iceZone ? floeLayout(iceZone, islands, ICE_LANES) : [];
     this.world = {
       ground: this.ground,
-      obstacles: this.layouts.flatMap((l) => l.obstacles),
+      obstacles: [...this.layouts.flatMap((l) => l.obstacles), ...floeObstacles(floes)],
       sailingZones: ZONES.filter((zone) => canSailInZone(zone, boatId, this.captainLevel)),
     };
 
@@ -239,6 +248,11 @@ export class Game {
         this.floaters.push({ obj: b, x, z, size: 0.3, sink: 0.1, yaw: s });
       }
     }
+    for (const f of floes) {
+      const obj = makeFloe(f);
+      this.root.add(obj);
+      this.floaters.push({ obj, x: f.x, z: f.z, size: f.r, sink: f.tall ? 0.25 : 0.2, yaw: f.yaw });
+    }
     this.buildGulls();
     this.weather = new WeatherFx({ P, low: !q.post, sky: sky.material as THREE.ShaderMaterial, water: this.waterMat, hemi, sun: this.sun, gulls: this.gulls });
     this.root.add(this.weather.group);
@@ -272,10 +286,20 @@ export class Game {
     if (instant) { this.look = to; this.applySky(); }
   }
 
+  /** 0..1: how far the boat is inside the Ice North, where it is always winter (blends over its edge). */
+  private iceW = 0;
+  private iceApplied = 0;
+  private effectiveLook(): SeasonLook {
+    return this.iceW > 0.001 ? mixValues(this.look, SEASONS.winter, this.iceW) : this.look;
+  }
+
   /** Pushes the current preset into the water, sky, sun, lights and window glow. */
   private applySky() {
     const P = this.P, wu = this.waterMat.uniforms;
-    const L = this.look;
+    const L = this.effectiveLook();
+    this.iceApplied = this.iceW;
+    const nightK = Math.min(1, Math.max(0, (P.dark - 0.2) / 0.5));
+    this.sky.uniforms.uAurora.value = this.iceW * nightK * nightK * (3 - 2 * nightK);
     wu.uDeep.value.set(P.waterDeep).lerp(this.tint.set(L.waterTint), L.waterAmt);
     wu.uShallow.value.set(P.waterShallow).lerp(this.tint.set(L.waterTint), L.waterAmt);
     wu.uFoam.value.set(P.foam);
@@ -661,9 +685,17 @@ export class Game {
       this.look = this.lookK >= 1 ? this.lookTo : mixValues(this.lookFrom, this.lookTo, e);
       this.applySky();
     }
+    // the Ice North is always winter: blend the look over the zone edge
+    const ice = ZONES.find((zz) => zz.id === 'ice_north');
+    if (ice) {
+      const inside = ice.radius - Math.hypot(this.boat.x - ice.center[0], this.boat.z - ice.center[1]);
+      const want = Math.min(1, Math.max(0, inside / 45));
+      this.iceW += (want - this.iceW) * Math.min(1, dt * 1.2);
+      if (Math.abs(this.iceW - this.iceApplied) > 0.01) this.applySky();
+    }
     // weather first: this frame's wave boost is shared by the buoyancy below and the water shader
     this.weather.update(dt, t, { x: this.boat.x, z: this.boat.z, captainLevel: this.captainLevel, atSea: !this.dockedAt, zones: ZONES, scene: this.root.parent, camPos: this.camPos, camTarget: this.camTarget });
-    this.seasonFx.update(t, this.look, { camPos: this.camPos, camTarget: this.camTarget, rain: this.weather.rainNow, wind: this.weather.windNow, dark: this.P.dark, fov: camera.fov, height: innerHeight });
+    this.seasonFx.update(t, this.effectiveLook(), { camPos: this.camPos, camTarget: this.camTarget, rain: this.weather.rainNow, wind: this.weather.windNow, dark: this.P.dark, fov: camera.fov, height: innerHeight });
     const def = this.effectiveBoatDef();
     const captureRadius = def.length * 1.4 + 3;
     this.dockCooldown = Math.max(0, this.dockCooldown - dt);

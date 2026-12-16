@@ -393,9 +393,49 @@ function clockTower(c: Ctx): Built {
   return { obj: g, update(t) { jib.rotation.y = jibYaw + Math.sin(t * 0.25) * 0.5; } };
 }
 
+/** Penguin bay: a big snow-block igloo with a tunnel door, a flag and a few ice blocks. */
+function igloo(c: Ctx): Built {
+  const g = new THREE.Group();
+  const snow = '#f4f8fb', shade = '#d3e4ee', ice = '#bfe3f2';
+  const parts: G[] = [
+    paint(new THREE.SphereGeometry(5.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 1).translate(0, 0, 0), snow),
+    paint(cyl(5.3, 5.5, 0.5, 12).translate(0, 0.1, 0), shade),
+    paint(cyl(1.7, 1.9, 3.4, 8).rotateZ(Math.PI / 2).translate(5.3, 1.7, 0), snow),
+    paint(box(0.3, 2.2, 1.9).translate(7.0, 1.2, 0), '#2d4666'),
+    paint(cyl(0.08, 0.08, 4.4, 5).translate(0, 5.3, 0), '#7c5a3a'),
+    paint(box(1.7, 0.9, 0.06).translate(0.9, 6.9, 0), '#e2483a'),
+  ];
+  for (let k = 0; k < 3; k++) parts.push(paint(box(0.3, 0.3, 5.5).translate(0, 1 + k * 1.3, 0).rotateY(0.5 + k), shade).translate(0, 0, 0));
+  const blocks = [[-6.5, 2.5, 1.6], [-8, -1, 1.1], [-5.2, -4.5, 1.9]];
+  for (const [x, z, s] of blocks) parts.push(paint(box(s, s * 0.9, s * 0.8).rotateY(x).translate(x, s * 0.4, z), ice));
+  const m = mesh(parts);
+  m.rotation.y = yawOf({ x: c.l.fwd.x, z: c.l.fwd.z + 0.4 }) + c.rot;
+  m.position.y = -0.2;
+  g.add(m);
+  return { obj: g };
+}
+
+/** Polar island: a tall cluster of pale-blue ice spires, slightly leaning, glinting at the tips. */
+function iceberg(c: Ctx): Built {
+  const g = new THREE.Group();
+  const parts: G[] = [];
+  const spires: [number, number, number, number, number][] = [
+    [0, 0, 3.3, 15, 0.0], [4.2, 1.5, 2.4, 9.5, -0.18], [-4, 2.2, 2.6, 11, 0.2], [2, -3.8, 2.0, 7.5, 0.12], [-2.2, -3.4, 1.8, 6, -0.1],
+  ];
+  for (const [x, z, r, h, lean] of spires) {
+    parts.push(paint(cone(r, h, 5).rotateZ(lean).translate(x, h / 2 - 0.5, z), '#cfeaf5'));
+    parts.push(paint(cone(r * 0.55, h * 0.55, 5).rotateZ(lean).rotateY(0.6).translate(x + 0.4, h * 0.29, z + 0.3), '#eaf7fc'));
+  }
+  parts.push(paint(ico(1, 0).scale(7.5, 1.4, 6).translate(0, 0, 0), '#e9f4fa'));
+  const m = mesh(parts);
+  m.rotation.y = c.rot;
+  g.add(m);
+  return { obj: g };
+}
+
 const BUILD: Partial<Record<LandmarkKind, (c: Ctx) => Built>> = {
   flag, carrot_mill: carrotMill, banana_palms: bananaPalms, bamboo_grove: bambooGrove,
-  turtle_rock: turtleRock, smokehouse, volcano, clock_tower: clockTower,
+  turtle_rock: turtleRock, smokehouse, volcano, clock_tower: clockTower, igloo, iceberg,
   // lighthouse: the tower from seaLandmarks.ts stands on the island centre
 };
 

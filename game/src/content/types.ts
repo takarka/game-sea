@@ -152,7 +152,7 @@ export interface IslandLobe { x: number; z: number; rx: number; rz: number; rot?
 
 export type LandmarkKind =
   | 'flag' | 'carrot_mill' | 'banana_palms' | 'bamboo_grove' | 'turtle_rock'
-  | 'lighthouse' | 'smokehouse' | 'volcano' | 'clock_tower';
+  | 'lighthouse' | 'smokehouse' | 'volcano' | 'clock_tower' | 'igloo' | 'iceberg';
 
 /* ---------------------------------------------------------------- missions */
 

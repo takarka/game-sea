@@ -216,4 +216,52 @@ export const ISLANDS: IslandDef[] = [
       ],
     },
   },
+  {
+    id: 'penguin_bay', name: { kk: 'Пингвиндер порты', ru: 'Пингвиний порт' }, zone: 'ice_north',
+    x: -50, z: -215, radius: 20, height: 4.5, seed: 211, trees: 6, flora: 'pine',
+    // a snowy shelf with a hill at the back, the bay opens to the south
+    lobes: [
+      { x: 0, z: 0, rx: 21, rz: 14 },
+      { x: 5, z: -9, rx: 10, rz: 8, h: 1.4 },
+      { x: -12, z: -4, rx: 7, rz: 7, h: 1.1 },
+    ],
+    landmark: { kind: 'igloo', x: 4, z: -6 },
+    dockCamera: { pull: 0.3, dist: 28 },
+    port: {
+      name: { kk: 'Пингвиндер порты', ru: 'Пингвиний порт' }, facing: -90, pierLength: 2,
+      hasWorkshop: false, hasShop: false,
+      buildings: [
+        { piece: 'house_blue', along: -7, back: 7 },
+        { piece: 'house_white', along: 8, back: 8 },
+        { piece: 'task_board', along: 3.4, back: 2.8 },
+        { piece: 'lamp_post', along: -2.5, back: 0.5 },
+        { piece: 'crate', along: -4.2, back: 3.2 },
+        { piece: 'barrel', along: 5.5, back: 1.8 },
+        { piece: 'rope_coil', along: 2.2, back: 1.3 },
+      ],
+    },
+  },
+  {
+    id: 'polar_island', name: { kk: 'Ақ аюлар аралы', ru: 'Остров белых медведей' }, zone: 'ice_north',
+    x: 50, z: -285, radius: 22, height: 6, seed: 233, trees: 4, flora: 'pine',
+    lobes: [
+      { x: 0, z: 0, rx: 22, rz: 15 },
+      { x: -6, z: -8, rx: 11, rz: 8, h: 1.5 },
+      { x: 12, z: -3, rx: 7, rz: 8, h: 1.2 },
+    ],
+    landmark: { kind: 'iceberg', x: -6, z: -9 },
+    dockCamera: { pull: 0.3, dist: 30 },
+    port: {
+      name: { kk: 'Ақ аюлар аралы', ru: 'Остров белых медведей' }, facing: -90, pierLength: 2,
+      hasWorkshop: false, hasShop: false,
+      buildings: [
+        { piece: 'house_yellow', along: 7, back: 8 },
+        { piece: 'house_white', along: -8, back: 9 },
+        { piece: 'task_board', along: -3.4, back: 2.8 },
+        { piece: 'lamp_post', along: 2.5, back: 0.5 },
+        { piece: 'barrel', along: -5.2, back: 1.8 },
+        { piece: 'crate', along: 4.6, back: 3.4 },
+      ],
+    },
+  },
 ];
