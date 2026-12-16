@@ -1,27 +1,66 @@
 import * as THREE from 'three';
 import { fbm, smoothstep, mulberry } from './noise';
-import type { IslandDef, ZoneDef } from '../content/types';
+import type { IslandDef, IslandLobe, ZoneDef } from '../content/types';
 
-/** Height of the land / seabed at (x, z). Negative = under water. */
+/** Polynomial smooth maximum: like Math.max, but blends two lobes into one rounded outline. */
+function smax(a: number, b: number, k: number) {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.max(a, b) + h * h * k * 0.25;
+}
+
+interface Lobe { cx: number; cz: number; cos: number; sin: number; irx: number; irz: number; h: number }
+function lobesOf(is: IslandDef) {
+  const all = is.lobes?.length ? is.lobes : [{ x: 0, z: 0, rx: is.radius, rz: is.radius }];
+  const make = (l: IslandLobe): Lobe => ({
+    cx: l.x, cz: l.z, cos: Math.cos(l.rot ?? 0), sin: Math.sin(l.rot ?? 0), irx: 1 / l.rx, irz: 1 / l.rz, h: l.h ?? 1,
+  });
+  return { land: all.filter((l) => !l.cut).map(make), cuts: all.filter((l) => l.cut).map(make) };
+}
+/** 1 at the lobe centre, 0 on its outline, negative outside (in units of the lobe size). */
+function lobeF(l: Lobe, dx: number, dz: number) {
+  const lx = dx - l.cx, lz = dz - l.cz;
+  const u = (lx * l.cos + lz * l.sin) * l.irx, v = (-lx * l.sin + lz * l.cos) * l.irz;
+  return 1 - Math.sqrt(u * u + v * v);
+}
+
+/** How far land of an island reaches from its centre (metres): the larger of `radius` and the lobes. */
+export function islandExtent(is: IslandDef): number {
+  let r = is.radius;
+  for (const l of is.lobes ?? []) if (!l.cut) r = Math.max(r, Math.hypot(l.x, l.z) + Math.max(l.rx, l.rz));
+  return r;
+}
+
+/**
+ * Height of the land / seabed at (x, z). Negative = under water.
+ * Each island is a smooth union of elliptical lobes, minus its `cut` lobes (bays), with a noisy
+ * edge; the land rises from the shore by `height` × lobe `h`. Volcanic islands get a crater cone.
+ */
 export function makeTerrain(islands: IslandDef[]) {
-  const list = islands.map((i) => ({ ...i, reach: i.radius * 1.6 + 8 }));
+  const list = islands.map((i) => ({ ...i, reach: islandExtent(i) * 1.6 + 8, ...lobesOf(i) }));
   function height(x: number, z: number): number {
     let hmax = -5;
     for (const is of list) {
       const dx = x - is.x, dz = z - is.z;
       if (Math.abs(dx) > is.reach || Math.abs(dz) > is.reach) continue;
-      let d = Math.hypot(dx, dz) / is.radius;
-      d += (fbm((x + is.seed * 17) * 0.07, (z - is.seed * 9) * 0.07) - 0.5) * 0.38;
-      const f = 1 - d;
+      const n = (fbm((x + is.seed * 17) * 0.07, (z - is.seed * 9) * 0.07) - 0.5) * 0.38;
+      let F = -Infinity, H = 0;
+      for (const l of is.land) {
+        const f = lobeF(l, dx, dz) - n;
+        F = F === -Infinity ? f : smax(F, f, 0.25);
+        if (f > 0) H = Math.max(H, l.h * Math.pow(smoothstep(0, 1, f * 1.25), 1.35));
+      }
+      const land = F;
+      for (const c of is.cuts) F = -smax(-F, lobeF(c, dx, dz), 0.2); // smooth min(F, -inside)
+      if (F < land && land > 0) H *= Math.max(0, F) / land; // slopes run down into a bay
       let e: number;
-      if (f > 0) {
-        e = -0.5 + is.height * Math.pow(smoothstep(0, 1, f * 1.25), 1.35);
-        e += (fbm(x * 0.12 + is.seed, z * 0.12) - 0.5) * 1.8 * smoothstep(0.15, 0.6, f);
+      if (F > 0) {
+        e = -0.5 + is.height * H;
+        e += (fbm(x * 0.12 + is.seed, z * 0.12) - 0.5) * 1.8 * smoothstep(0.15, 0.6, F);
         if (is.terrain === 'volcanic') {
           const cone = Math.max(0, 1 - Math.hypot(dx, dz) / (is.radius * 0.74));
           e += 14 * cone - 3.2 * smoothstep(0.76, 1, cone);
         }
-      } else e = -0.5 + f * 9;
+      } else e = -0.5 + F * 9;
       hmax = Math.max(hmax, e);
     }
     return Math.max(hmax, -5);
@@ -35,11 +74,12 @@ const COL = {
   wetSand: C('#d6b273'), sand: C('#f3d995'), grassA: C('#8fca5c'), grassB: C('#62ad4f'),
   grassDark: C('#4b9447'), rock: C('#a39a8c'), rockDark: C('#857d72'), under: C('#c9a96c'),
   ash: C('#a18d76'), basalt: C('#88776e'), basaltDark: C('#6d6473'), rust: C('#b58167'),
+  soil: C('#9b6a42'), leafRow: C('#3f9a3c'),
 };
 
 /** Flat-shaded low-poly land mesh with vertex colours, one per island (cheap culling). */
 export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: number, z: number, y: number) => number): THREE.Mesh {
-  const size = is.radius * 3.2 + 16;
+  const size = islandExtent(is) * 3.2 + 16;
   const seg = Math.min(110, Math.max(30, Math.round(size / 1.6)));
   const g = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2);
   g.translate(is.x, 0, is.z);
@@ -65,6 +105,11 @@ export function buildIslandMesh(is: IslandDef, height: HeightFn, flatten: (x: nu
     else if (y < 1.0) c.copy(is.terrain === 'volcanic' ? COL.basalt : COL.sand);
     else if (is.terrain === 'volcanic' && y > 2.5) c.copy(n > 0.58 ? COL.rust : n > 0.42 ? COL.basalt : COL.basaltDark);
     else if (ny < 0.72 && y > 1.6) c.copy(n > 0.5 ? COL.rock : COL.rockDark);
+    else if (is.beds && ny > 0.9 && y > 1.2 && Math.hypot(x - is.x, z - is.z) < is.radius * 0.8 && n > 0.36) {
+      // vegetable beds: brown furrows with green rows, slanted across the island
+      const row = Math.floor((x * 0.82 + z * 0.57) / 1.5);
+      c.copy(row % 2 ? COL.soil : (row % 4 === 0 ? COL.grassA : COL.leafRow));
+    }
     else c.copy(n > 0.55 ? COL.grassA : n > 0.4 ? COL.grassB : COL.grassDark);
     for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
   }
@@ -116,7 +161,7 @@ export function buildFlora(islands: IslandDef[], height: HeightFn, avoid: { x: n
     let placed = 0, tries = 0;
     while (placed < is.trees && tries < is.trees * 25) {
       tries++;
-      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * is.radius * 0.9;
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * islandExtent(is) * 0.9;
       const x = is.x + Math.cos(a) * rr, z = is.z + Math.sin(a) * rr;
       const y = height(x, z);
       if (y < 1.2) continue;

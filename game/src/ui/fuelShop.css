@@ -1,32 +1,19 @@
-.hud-fuel {
-  position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
-  left: max(12px, env(safe-area-inset-left));
+/* Fuel shop (stage 3): tank picture big, status as a hint, wallet plaque + green price pill. */
+.fuel-shop-card {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border: 2px solid var(--navy);
-  border-radius: 13px;
-  background: var(--paper);
-  box-shadow: 0 3px 0 var(--navy);
-  font-size: 14px;
-  font-weight: 900;
+  gap: 16px;
+  padding: 14px 16px;
+  background: var(--lagoon-soft);
+  border: var(--outline);
+  border-radius: var(--radius-s);
 }
-.hud-fuel .fuel-tank { width: 30px; height: 30px; }
-.hud-fuel span { padding-right: 4px; }
-.fuel-shop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.fuel-shop-head .voice-btn { width: 44px; height: 44px; background: var(--lagoon); }
-.fuel-shop-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: var(--lagoon); }
-.fuel-shop-card > svg { width: 65px; height: 65px; flex: none; }
-.fuel-shop-card h3 { margin: 0; font-size: 21px; font-weight: 900; }
-.fuel-shop-card p { margin: 4px 0 0; font-size: 17px; font-weight: 800; }
-.fuel-shop-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; }
-.fuel-wallet, .fuel-price { display: inline-flex; align-items: center; gap: 3px; font-weight: 900; }
-.fuel-wallet { padding: 5px 9px; border-radius: 12px; background: #fff0cc; font-size: 19px; }
-.hud .fuel-shop-actions button:disabled { cursor: default; opacity: .6; }
-.hud:has(.hud-fuel) .note { top: calc(max(12px, env(safe-area-inset-top)) + 104px); }
-@media (max-width: 600px) {
-  .hud:has(.hud-fuel) .mission-chip { top: calc(max(12px, env(safe-area-inset-top)) + 104px); }
-  .hud:has(.hud-fuel):has(.mission-chip) .note { top: calc(max(12px, env(safe-area-inset-top)) + 155px); }
+.fuel-shop-card > svg { width: 84px; height: 84px; flex: none; }
+.fuel-shop-info { display: grid; gap: 4px; min-width: 0; }
+.fuel-shop-info h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 22px; font-weight: 900; }
+.fuel-shop-info h3 .ui-icon { width: 30px; height: 30px; }
+.fuel-shop-info p { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; color: var(--ink-soft); }
+@media (max-height: 460px) {
+  .fuel-shop-card { padding: 10px 14px; }
+  .fuel-shop-card > svg { width: 64px; height: 64px; }
 }

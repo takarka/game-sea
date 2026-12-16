@@ -4,7 +4,7 @@ import { ISLANDS, RESIDENTS, ZONES, boat as boatDef, canSailInZone, island } fro
 import type { BoatId } from '../content/types';
 import { PRESETS, type Preset } from './presets';
 import { makeTerrain, buildIslandMesh, buildDepthTexture, buildFlora, type HeightFn } from './terrain';
-import { layoutPort, withPads, flattenAt, dockFor, type PortLayout, type V2 } from './ports';
+import { layoutPort, withPads, flattenAt, dockFor, dockView, type DockView, type PortLayout, type V2 } from './ports';
 import { makeWaterMaterial, makeSkyMaterial } from './water';
 import { waveHeight } from './waves';
 import { stepBoat, steerTo, dockAssist, forward, sailingZoneAt, type BoatState, type Controls, type World } from './boat';
@@ -14,10 +14,18 @@ import { loadActor, type Actor } from './characters';
 import { CREW } from '../content/crew';
 import { speedMultiplier } from '../content/workshop';
 import { MissionView } from './missionView';
+import { SeaPickups, type PickupKind } from './pickups';
 import { applyBoatPaint } from './paint';
 import type { MissionRun } from './missions';
 import { mulberry } from './noise';
+import { laneVia, seaPath } from './seaRoutes';
 import { createCurrentMarkers, createLighthouse, createVolcanoSteam } from './seaLandmarks';
+import { createLandmarks, type Landmarks } from './landmarks';
+
+/** Port places the UI can open, and the Blender pieces that stand for them. */
+export type PortPlace = 'workshop' | 'shop' | 'board' | 'pier';
+const PORT_PLACE_PIECES: Partial<Record<string, PortPlace>> = { workshop: 'workshop', shop: 'shop', task_board: 'board' };
+export interface PortAnchor { place: PortPlace; x: number; y: number; z: number }
 
 /** World scale of characters (Дәулет is ~1.2 m in the model). */
 const CREW_SCALE = 1.1;
@@ -34,6 +42,8 @@ export interface GameCallbacks {
   /** The boat picked up a floating item (litter, a lost ball…). */
   onCollect?: (item: string) => void;
   onFuelUsed?: (units: number) => void;
+  /** Stage 7: the boat sailed through a floating shell or a bottle. */
+  onPickup?: (kind: PickupKind) => void;
 }
 
 const loader = new GLTFLoader();
@@ -67,9 +77,12 @@ export class Game {
   boatColor: string | null = null;
   speedLevel = 0;
   boat: BoatState;
-  destination: (V2 & { port?: string; departure?: V2 & { backing: boolean } }) | null = null;
+  /** Where the boat sails. `via`: lane waypoints (outside other ports) on a long port-to-port trip. */
+  destination: (V2 & { port?: string; departure?: V2 & { backing: boolean }; via?: V2[] }) | null = null;
   /** Camera distance multiplier (1 = default; smaller = closer). */
   camZoom = 1;
+  /** Stage 7: a passenger asked to sail gently; the boat keeps a slow pace. */
+  gentle = false;
   keys = { up: false, down: false, left: false, right: false };
   docking: PortLayout | null = null;
   dockedAt: string | null = null;
@@ -83,6 +96,7 @@ export class Game {
   private crew: { captain: Actor; helper: Actor } | null = null;
   private residents: { id: string; actor: Actor; island: string; phase: number }[] = [];
   readonly missionView: MissionView;
+  readonly pickups: SeaPickups;
   private water: THREE.Mesh;
   private waterMat: THREE.ShaderMaterial;
   private sun: THREE.DirectionalLight;
@@ -99,6 +113,11 @@ export class Game {
   private motorTravel = 0;
   private lighthouse = createLighthouse();
   private volcano = createVolcanoSteam();
+  private landmarks: Landmarks;
+  private dockViews: Map<string, DockView>;
+  /** Top (world Y) of each port building that carries a UI marker, key `island:piece`. */
+  private pieceTops = new Map<string, number>();
+  private portGroups = new Map<string, THREE.Group>();
   private currentMarkers = ZONES.flatMap((zone) => zone.current ? [createCurrentMarkers(zone.current)] : []);
 
   constructor(boatId: BoatId, private q: Quality, callbacks: GameCallbacks = {}) {
@@ -122,6 +141,9 @@ export class Game {
     const volcanoIsland = island('volcanic_island');
     this.volcano.group.position.set(volcanoIsland.x, this.ground(volcanoIsland.x, volcanoIsland.z) + 0.5, volcanoIsland.z);
     this.root.add(this.lighthouse.tower, this.volcano.group, ...this.currentMarkers.map(({ group }) => group));
+    this.landmarks = createLandmarks(islands, this.layouts, this.ground, !q.post);
+    this.root.add(this.landmarks.group);
+    this.dockViews = new Map(this.layouts.map((l) => [l.island, dockView(island(l.island), l, this.ground)]));
 
     // land + trees
     for (const is of islands) this.root.add(buildIslandMesh(is, raw, (x, z, y) => flattenAt(x, z, y, pads)));
@@ -166,6 +188,10 @@ export class Game {
     this.missionView = new MissionView(this.layouts, this.ground, import.meta.env.BASE_URL);
     this.missionView.onCollect = (item) => this.callbacks.onCollect?.(item);
     this.root.add(this.missionView.group);
+    this.pickups = new SeaPickups(this.ground, this.layouts);
+    this.pickups.onPickup = (kind) => this.callbacks.onPickup?.(kind);
+    this.pickups.setZones(this.world.sailingZones);
+    this.root.add(this.pickups.group);
 
     // buoys mark the way out of each port
     for (const l of this.layouts) {
@@ -224,6 +250,7 @@ export class Game {
   setCaptainLevel(level: number) {
     this.captainLevel = level;
     this.world.sailingZones = ZONES.filter((zone) => canSailInZone(zone, this.boatId, level));
+    this.pickups?.setZones(this.world.sailingZones);
   }
 
   setLighthouseLit(lit: boolean) {
@@ -294,8 +321,14 @@ export class Game {
       prepare(m, false);
       m.position.set(p.x, p.y, p.z);
       m.rotation.y = p.yaw;
+      m.traverse((o) => { o.userData.piece = p.piece; });
       group.add(m);
+      if (p.piece in PORT_PLACE_PIECES) {
+        m.updateMatrixWorld(true);
+        this.pieceTops.set(`${l.island}:${p.piece}`, new THREE.Box3().setFromObject(m).max.y);
+      }
     }));
+    this.portGroups.set(l.island, group);
     // islanders wait on the pier end
     const locals = RESIDENTS.filter((r) => r.home === isl.id);
     await Promise.all(locals.map(async (r, k) => {
@@ -358,7 +391,33 @@ export class Game {
     if (!layout || this.dockedAt === id || !this.canDockAt(id)) return;
     const from = this.layouts.find((port) => port.island === this.dockedAt);
     const departure = from && this.departurePoint(from, Math.max(14, this.boatDef.length + 6));
-    this.aimAt(layout.dock.x + layout.fwd.x * 2, layout.dock.z + layout.fwd.z * 2, id, departure);
+    // far ports: follow the lanes port to port, passing outside each port on the way
+    const start = from?.island ?? this.nearestPort();
+    const chain = start ? seaPath(start, id, (port) => this.canDockAt(port)) : null;
+    const via: V2[] = [];
+    if (chain && !from && chain.length > 1) via.push(this.approachPoint(chain[0]));
+    chain?.slice(0, -1).forEach((port, i) => {
+      if (i > 0) via.push(this.approachPoint(port));
+      via.push(...laneVia(port, chain[i + 1]));
+    });
+    this.aimAt(layout.dock.x + layout.fwd.x * 2, layout.dock.z + layout.fwd.z * 2, id, departure, via);
+  }
+
+  /** A point in open water in front of a port, where lanes meet. */
+  private approachPoint(id: string): V2 {
+    const l = this.layouts.find((port) => port.island === id)!;
+    const out = Math.max(14, this.boatDef.length + 8);
+    return { x: l.dock.x + l.fwd.x * out, z: l.dock.z + l.fwd.z * out };
+  }
+
+  private nearestPort(): string | null {
+    let best: string | null = null, bestD = Infinity;
+    for (const l of this.layouts) {
+      if (!this.canDockAt(l.island)) continue;
+      const a = this.approachPoint(l.island), d = Math.hypot(a.x - this.boat.x, a.z - this.boat.z);
+      if (d < bestD) { bestD = d; best = l.island; }
+    }
+    return best;
   }
 
   leavePort() {
@@ -381,12 +440,43 @@ export class Game {
     return this.world.sailingZones.some((zone) => zone.id === island(id).zone);
   }
 
-  private aimAt(x: number, z: number, port?: string, departure?: V2 & { backing: boolean }) {
+  private aimAt(x: number, z: number, port?: string, departure?: V2 & { backing: boolean }, via?: V2[]) {
     const area = sailingZoneAt(x, z, this.world.sailingZones);
     if (Math.hypot(x - area.center[0], z - area.center[1]) > area.radius) return;
-    this.destination = { x, z, port, departure };
+    this.destination = { x, z, port, departure, via: via?.length ? via : undefined };
     this.marker.position.set(x, 0.15, z);
     this.marker.visible = true;
+  }
+
+  /**
+   * World points where the port UI hangs its markers: above the workshop, shop and task board roofs,
+   * and on the pier end (fishing / fish delivery). `fallback` is a point near the moored boat that is
+   * always in view, for a marker whose building is behind the camera.
+   */
+  portAnchors(id: string): { anchors: PortAnchor[]; fallback: V2 & { y: number } } | null {
+    const l = this.layouts.find((port) => port.island === id);
+    if (!l) return null;
+    const anchors: PortAnchor[] = [];
+    for (const p of l.pieces) {
+      const place = PORT_PLACE_PIECES[p.piece];
+      if (!place || anchors.some((a) => a.place === place)) continue;
+      const top = this.pieceTops.get(`${id}:${p.piece}`) ?? p.y + 3.5;
+      anchors.push({ place, x: p.x, y: top + 1.2, z: p.z });
+    }
+    anchors.push({ place: 'pier', x: l.pierEnd.x - l.right.x * 1.2 - l.fwd.x * 1.5, y: 2.6, z: l.pierEnd.z - l.right.z * 1.2 - l.fwd.z * 1.5 });
+    return { anchors, fallback: { x: l.pierEnd.x - l.fwd.x * 3, y: 3.2, z: l.pierEnd.z - l.fwd.z * 3 } };
+  }
+
+  /** Which port place (workshop, shop, task board) a ray hits in the port where the boat is moored. */
+  pickPortPlace(ray: THREE.Raycaster): PortPlace | null {
+    const group = this.dockedAt ? this.portGroups.get(this.dockedAt) : undefined;
+    if (!group) return null;
+    for (const hit of ray.intersectObject(group, true)) {
+      const place = PORT_PLACE_PIECES[hit.object.userData.piece as string];
+      if (place) return place;
+      if (hit.object.userData.piece) return null; // something else stands in front
+    }
+    return null;
   }
 
   /** Show the state of the active mission (call after loading and whenever it changes). */
@@ -411,6 +501,15 @@ export class Game {
         const leg = steerTo(heading, departure.x, departure.z, def);
         if (leg.throttle > 0) return departure.backing ? { throttle: -leg.throttle, steer: -leg.steer } : leg;
         this.destination.departure = undefined;
+      }
+      const via = this.destination.via;
+      if (via?.length) {
+        // pass the lane waypoint without slowing down, then head for the next one
+        if (Math.hypot(via[0].x - this.boat.x, via[0].z - this.boat.z) > Math.max(7, def.length * 1.2)) {
+          return steerTo(this.boat, via[0].x, via[0].z, def);
+        }
+        via.shift();
+        if (!via.length) this.destination.via = undefined;
       }
       const c = steerTo(this.boat, this.destination.x, this.destination.z, def);
       if (c.throttle === 0) { this.destination = null; this.marker.visible = false; }
@@ -458,6 +557,7 @@ export class Game {
     } else if (!this.dockedAt) {
       const previous = this.boat;
       const controls = this.controls();
+      if (this.gentle) controls.throttle = Math.sign(controls.throttle) * Math.min(Math.abs(controls.throttle), 0.45);
       this.boat = stepBoat(previous, controls, def, dt, this.world);
       if (this.boatId === 'motorboat' && this.motorFuel > 0 && controls.throttle !== 0) {
         const distance = Math.hypot(this.boat.x - previous.x, this.boat.z - previous.z);
@@ -513,8 +613,10 @@ export class Game {
     }
 
     this.missionView.update(dt, t, b);
+    this.pickups.update(dt, t, b, Math.max(def.beam / 2 + 1.4, def.length * 0.35 + 0.4), !this.dockedAt && !this.docking);
     this.lighthouse.update(t);
     this.volcano.update(t);
+    this.landmarks.update(t);
     for (const current of this.currentMarkers) current.update(t);
 
     // --- wake
@@ -544,14 +646,11 @@ export class Game {
     const zoom = Math.sqrt(def.length / 5.3) * this.camZoom;
     const look = new THREE.Vector3(b.x + f.x * b.speed * 0.8, 0.8, b.z + f.z * b.speed * 0.8);
     const offset = new THREE.Vector3(0, 12.5 * zoom, 20 * zoom);
-    if (this.dockedAt === 'lighthouse') {
-      look.lerp(this.lighthouse.tower.position, 0.58);
-      look.y += 2.2;
-      offset.set(-5, 15 * zoom, -24 * zoom);
-    } else if (this.dockedAt === 'volcanic_island') {
-      look.lerp(this.volcano.group.position, 0.69);
-      look.y = 8;
-      offset.set(-13, 19 * zoom, -34 * zoom);
+    // moored: each port has its own view from the sea, with the island landmark in frame
+    const dv = this.dockedAt ? this.dockViews.get(this.dockedAt) : undefined;
+    if (dv) {
+      look.lerp(new THREE.Vector3(dv.target.x, dv.target.y, dv.target.z), dv.pull);
+      offset.set(dv.dir.x * dv.dist * zoom, dv.height * zoom, dv.dir.z * dv.dist * zoom);
     }
     const want = look.clone().add(offset);
     const k = 1 - Math.exp(-dt * 2.5);

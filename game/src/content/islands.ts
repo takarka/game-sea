@@ -8,6 +8,16 @@ export const ISLANDS: IslandDef[] = [
   {
     id: 'home', name: { kk: 'Бастау аралы', ru: 'Остров Начало' }, zone: 'lagoon',
     x: 0, z: 0, radius: 24, height: 6, seed: 3, trees: 55, flora: 'mixed',
+    // horseshoe: a round body, two arms, and a bay between them where the pier is
+    lobes: [
+      { x: 0, z: -4, rx: 21, rz: 16 },
+      { x: -17, z: 8, rx: 6.5, rz: 10.5, h: 0.75 },
+      { x: 17, z: 8, rx: 6.5, rz: 10.5, h: 0.75 },
+      { x: 0, z: 21, rx: 10, rz: 10, cut: true },
+    ],
+    // the captain's flag on the east cape, across the bay from the red workshop
+    landmark: { kind: 'flag', x: 17, z: 10 },
+    dockCamera: { lookUp: 9 },
     port: {
       name: { kk: 'Бастау порты', ru: 'Порт Начало' }, facing: -90, pierLength: 2,
       hasWorkshop: true, hasShop: true,
@@ -26,7 +36,11 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'carrot', name: { kk: 'Сәбіз аралы', ru: 'Морковный остров' }, zone: 'lagoon',
-    x: 72, z: -42, radius: 18, height: 4.5, seed: 11, trees: 30, flora: 'leafy',
+    x: 72, z: -42, radius: 18, height: 4.5, seed: 11, trees: 22, flora: 'leafy',
+    // oval, long side to the pier, painted with vegetable beds
+    lobes: [{ x: 0, z: 0, rx: 20, rz: 12.5, rot: 1.22 }],
+    beds: true,
+    landmark: { kind: 'carrot_mill', x: 5, z: -3 },
     port: {
       name: { kk: 'Қояндар порты', ru: 'Порт кроликов' }, facing: 200, pierLength: 1,
       hasWorkshop: false, hasShop: true,
@@ -41,7 +55,16 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'banana', name: { kk: 'Банан аралы', ru: 'Банановый остров' }, zone: 'lagoon',
-    x: -64, z: -58, radius: 20, height: 7, seed: 23, trees: 45, flora: 'palm',
+    x: -64, z: -58, radius: 20, height: 7, seed: 23, trees: 40, flora: 'palm',
+    // crescent (a banana!): lobes along an arc, horns point west, away from the harbour
+    lobes: [
+      { x: -11.2, z: -17.8, rx: 7, rz: 4.5, rot: 0.17, h: 0.6 },
+      { x: -1.7, z: -12.3, rx: 9, rz: 6.5, rot: 0.87, h: 0.9 },
+      { x: 2, z: -2, rx: 10, rz: 8, rot: 1.57 },
+      { x: -1.7, z: 8.3, rx: 9, rz: 6.5, rot: 2.27, h: 0.9 },
+      { x: -11.2, z: 13.8, rx: 7, rz: 4.5, rot: 2.97, h: 0.6 },
+    ],
+    landmark: { kind: 'banana_palms', x: -5, z: -11 },
     port: {
       name: { kk: 'Маймылдар порты', ru: 'Порт обезьянок' }, facing: -20, pierLength: 1,
       hasWorkshop: true, hasShop: false,
@@ -60,7 +83,14 @@ export const ISLANDS: IslandDef[] = [
   { id: 'islet_c', name: { kk: 'Шағала аралы', ru: 'Остров чаек' }, zone: 'lagoon', x: 10, z: -88, radius: 9, height: 3.5, seed: 71, trees: 9, flora: 'leafy' },
   {
     id: 'bamboo', name: { kk: 'Бамбук аралы', ru: 'Бамбуковый остров' }, zone: 'green_islands',
-    x: 4, z: 146, radius: 20, height: 6, seed: 83, trees: 52, flora: 'leafy',
+    x: 4, z: 146, radius: 20, height: 6, seed: 83, trees: 44, flora: 'leafy',
+    // long and narrow, east to west
+    lobes: [
+      { x: 0, z: 0, rx: 21, rz: 8.5 },
+      { x: -9, z: 1, rx: 10, rz: 9, h: 1.1 },
+      { x: 10, z: 0.5, rx: 10.5, rz: 10, rot: -0.15 },
+    ],
+    landmark: { kind: 'bamboo_grove', x: 13, z: 1 },
     port: {
       name: { kk: 'Бамбук порты', ru: 'Бамбуковый порт' }, facing: 90, pierLength: 2,
       hasWorkshop: false, hasShop: true,
@@ -77,7 +107,13 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'turtle_beach', name: { kk: 'Тасбақалар жағажайы', ru: 'Черепаший пляж' }, zone: 'green_islands',
-    x: 56, z: 108, radius: 15, height: 3.5, seed: 104, trees: 16, flora: 'palm',
+    x: 56, z: 108, radius: 15, height: 3.5, seed: 104, trees: 14, flora: 'palm',
+    // a round shell with a low sand spit for a tail (north-east)
+    lobes: [
+      { x: 1, z: 0, rx: 13, rz: 11 },
+      { x: 15, z: -9, rx: 10, rz: 3, rot: -0.55, h: 0.25 },
+    ],
+    landmark: { kind: 'turtle_rock', x: 6, z: 1 },
     port: {
       name: { kk: 'Тасбақалар жағажайы', ru: 'Черепаший пляж' }, facing: 180, pierLength: 1,
       hasWorkshop: false, hasShop: false,
@@ -91,11 +127,18 @@ export const ISLANDS: IslandDef[] = [
   {
     id: 'lighthouse', name: { kk: 'Шамшырақ аралы', ru: 'Остров Маяка' }, zone: 'green_islands',
     x: 48, z: 179, radius: 13, height: 5.5, seed: 115, trees: 5, flora: 'pine',
+    // a low rocky base with a steep tooth in the middle, the lighthouse on top
+    lobes: [
+      { x: 0, z: 1, rx: 12, rz: 11, h: 0.55 },
+      { x: 0, z: 0.5, rx: 6.5, rz: 6, h: 1.8 },
+    ],
+    landmark: { kind: 'lighthouse', x: 0, z: 0 },
+    dockCamera: { pull: 0.5, dist: 28, height: 16, lookUp: 10 },
     port: {
       name: { kk: 'Шамшырақ', ru: 'Маяк' }, facing: 90, pierLength: 1,
       hasWorkshop: false, hasShop: false,
       buildings: [
-        { piece: 'house_white', along: 5, back: 5 },
+        { piece: 'house_white', along: 6.5, back: 4.5 },
         { piece: 'lamp_post', along: -2.5, back: 0.5 },
         { piece: 'rope_coil', along: 2.6, back: 1.1 },
       ],
@@ -103,7 +146,13 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'fishing_village', name: { kk: 'Балықшылар ауылы', ru: 'Рыбацкая деревня' }, zone: 'open_sea',
-    x: 166, z: 146, radius: 20, height: 5, seed: 144, trees: 25, flora: 'pine',
+    x: 166, z: 146, radius: 20, height: 5, seed: 144, trees: 22, flora: 'pine',
+    // wide and low, a hill in the north-west
+    lobes: [
+      { x: 0, z: -2, rx: 22, rz: 15 },
+      { x: -12, z: -8, rx: 9, rz: 8, h: 1.3 },
+    ],
+    landmark: { kind: 'smokehouse', x: -12, z: -1 },
     port: {
       name: { kk: 'Балықшылар ауылы', ru: 'Рыбацкая деревня' }, facing: -90, pierLength: 2,
       hasWorkshop: false, hasShop: true,
@@ -122,6 +171,8 @@ export const ISLANDS: IslandDef[] = [
   {
     id: 'volcanic_island', name: { kk: 'Жанартау аралы', ru: 'Вулканический остров' }, zone: 'open_sea',
     x: 227, z: 198, radius: 17, height: 4.2, seed: 166, trees: 10, flora: 'pine', terrain: 'volcanic',
+    landmark: { kind: 'volcano', x: 0, z: 0 },
+    dockCamera: { pull: 0.4, dist: 32, height: 18, lookUp: 0 },
     port: {
       name: { kk: 'Жанартау аралы', ru: 'Вулканический остров' }, facing: 130, pierLength: 1,
       hasWorkshop: false, hasShop: false,
@@ -135,7 +186,16 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'island_city', name: { kk: 'Арал-қала', ru: 'Остров-город' }, zone: 'open_sea',
-    x: 229, z: 83, radius: 24, height: 5.5, seed: 192, trees: 28, flora: 'leafy',
+    x: 229, z: 83, radius: 24, height: 5.5, seed: 192, trees: 24, flora: 'leafy',
+    // a flat harbour front and two hills behind it
+    lobes: [
+      { x: 0, z: 1, rx: 23, rz: 17, h: 0.7 },
+      { x: 0, z: -6, rx: 9, rz: 8, h: 0.8 },
+      { x: -11, z: -8, rx: 11, rz: 10, h: 1.3 },
+      { x: 12, z: -7, rx: 10, rz: 11, h: 1.15 },
+    ],
+    landmark: { kind: 'clock_tower', x: -11, z: -9 },
+    dockCamera: { pull: 0.22, dist: 27 },
     port: {
       name: { kk: 'Арал-қала', ru: 'Остров-город' }, facing: -90, pierLength: 3,
       hasWorkshop: false, hasShop: true,

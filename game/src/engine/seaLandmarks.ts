@@ -6,8 +6,9 @@ export function createVolcanoSteam() {
   const group = new THREE.Group();
   group.name = 'volcano:steam';
   const geometry = new THREE.IcosahedronGeometry(1, 2);
-  const puffs = Array.from({ length: 5 }, () => {
-    const material = new THREE.MeshBasicMaterial({ color: '#fff0d7', transparent: true, depthWrite: false });
+  // a tall soft column, visible from across the open sea
+  const puffs = Array.from({ length: 7 }, () => {
+    const material = new THREE.MeshBasicMaterial({ color: '#f3ece2', transparent: true, depthWrite: false });
     const puff = new THREE.Mesh(geometry, material);
     group.add(puff);
     return puff;
@@ -16,10 +17,10 @@ export function createVolcanoSteam() {
     group,
     update(time: number) {
       puffs.forEach((puff, index) => {
-        const phase = (time * 0.23 + index / puffs.length) % 1;
-        puff.position.set(phase * 3.7, phase * 7, Math.sin(phase * 5 + index) * phase * 0.8);
-        puff.scale.setScalar(0.45 + phase * 1.9);
-        puff.material.opacity = Math.sin(phase * Math.PI) * 0.29;
+        const phase = (time * 0.13 + index / puffs.length) % 1;
+        puff.position.set(phase * 5.5, 0.6 + phase * 13, Math.sin(phase * 5 + index) * phase * 1.2);
+        puff.scale.setScalar(0.9 + phase * 3.4);
+        puff.material.opacity = Math.sin(phase * Math.PI) * 0.42;
       });
     },
   };
@@ -33,21 +34,24 @@ export function createLighthouse() {
   const slate = new THREE.MeshStandardMaterial({ color: '#24445f', roughness: 0.7 });
   const lens = new THREE.MeshStandardMaterial({ color: '#789bae', emissive: '#ffca62', emissiveIntensity: 0 });
 
-  for (let i = 0; i < 4; i++) {
-    const radius = 1.85 - i * 0.17;
-    const section = new THREE.Mesh(new THREE.CylinderGeometry(radius - 0.17, radius, 1.75, 12), i % 2 ? coral : cream);
-    section.position.y = (i + 0.5) * 1.75;
+  // five red-and-white bands, ~14 m with the lantern: the landmark of the Green Islands
+  const SECTIONS = 5, SECTION = 2.1;
+  for (let i = 0; i < SECTIONS; i++) {
+    const radius = 2.0 - i * 0.16;
+    const section = new THREE.Mesh(new THREE.CylinderGeometry(radius - 0.16, radius, SECTION, 12), i % 2 ? coral : cream);
+    section.position.y = (i + 0.5) * SECTION;
     section.castShadow = section.receiveShadow = true;
     tower.add(section);
   }
+  const top = SECTIONS * SECTION;
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.55, 0.19), slate);
-  door.position.set(0, 0.92, -1.63);
-  const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.48, 0.26, 12), slate);
-  gallery.position.y = 7.08;
-  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.03, 1.62, 12), lens);
-  lantern.position.y = 8;
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.47, 1.34, 12), coral);
-  roof.position.y = 9.45;
+  door.position.set(0, 0.92, -1.86);
+  const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.55, 0.28, 12), slate);
+  gallery.position.y = top + 0.1;
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 1.7, 12), lens);
+  lantern.position.y = top + 1.1;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.45, 12), coral);
+  roof.position.y = top + 2.65;
   tower.add(door, gallery, lantern, roof);
 
   const beam = new THREE.Mesh(
@@ -55,7 +59,7 @@ export function createLighthouse() {
     new THREE.MeshBasicMaterial({ color: '#ffe39a', transparent: true, opacity: 0.23, depthWrite: false, side: THREE.DoubleSide }),
   );
   beam.name = 'lighthouse:beam';
-  beam.position.y = 8;
+  beam.position.y = top + 1.1;
   beam.visible = false;
   tower.add(beam);
 

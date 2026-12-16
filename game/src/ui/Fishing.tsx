@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
+import { resident } from '../content';
 import { FISH_DELIVERY_SHELLS, FISH_RELEASE_SHELLS, FISHING_LINES } from '../content/fishing';
 import { tx } from '../i18n';
 import { useGame } from '../state/store';
 import { GameDialog } from './GameDialog';
-import { CardPic, Shell } from './icons';
+import { CardPic, Portrait, Shell } from './icons';
+import { Medal, PrimaryButton, YesPill } from './kit';
+import { RewardPile, Say, Speaker } from './dialogKit';
 import { UiIcon } from './UiIcon';
 import './fishing.css';
 
@@ -18,7 +21,6 @@ export function FishingGame({ onDismiss }: { onDismiss: () => void }) {
   const { lang, keepFish, addReward } = useGame();
   const [phase, setPhase] = useState<FishingPhase>('ready');
   const settled = useRef(false);
-  const nextAction = useRef<HTMLButtonElement>(null);
   const line = phase === 'ready' || phase === 'biting' || phase === 'caught' ? FISHING_LINES[phase] : null;
 
   useEffect(() => {
@@ -31,10 +33,6 @@ export function FishingGame({ onDismiss }: { onDismiss: () => void }) {
     if (phase !== 'waiting') return;
     const timer = window.setTimeout(() => setPhase('biting'), BITE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 'caught' || phase === 'released') nextAction.current?.focus();
   }, [phase]);
 
   const tapWater = () => {
@@ -61,58 +59,59 @@ export function FishingGame({ onDismiss }: { onDismiss: () => void }) {
 
   const showingCatch = phase === 'caught' || phase === 'released';
   const pondLabel = phase === 'ready' ? t('fishCast') : phase === 'waiting' ? t('fishWaiting') : t('fishReel');
+  const copy = line ? tx(line, lang) : phase === 'released' ? t('fishReleased') : t('fishWaiting');
 
   return (
-    <GameDialog titleId="fishing-title" onDismiss={onDismiss}>
-      <div className="fishing-game">
-        <header className="fishing-head">
-          <h2 id="fishing-title"><UiIcon name="fishing" /> {t('fishing')}</h2>
-          <button className="voice-btn" onClick={onDismiss} aria-label={t('close')}><UiIcon name="close" /></button>
-        </header>
-        <div className="fishing-play">
-          {showingCatch ? (
-            <div className="fishing-pond fishing-catch"><CardPic token="fish" /></div>
-          ) : (
-            <button type="button" className={'fishing-pond fishing-' + phase} aria-disabled={phase === 'waiting'} onClick={tapWater}>
-              {phase === 'ready' ? <UiIcon name="fishing" /> : <span className="fishing-float" aria-hidden="true" />}
-              <strong>{pondLabel}</strong>
-            </button>
-          )}
-          {phase !== 'waiting' && <div className="fishing-copy">
-            <p role="status" aria-atomic="true">{line ? tx(line, lang) : phase === 'released' ? t('fishReleased') : t('fishWaiting')}</p>
-            {line && <button className="voice-btn" onClick={() => playVoice(line.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>}
-          </div>}
-        </div>
-        {phase === 'caught' && (
-          <div className="fishing-actions">
-            <button ref={nextAction} className="action action-primary" onClick={releaseFish}>{t('fishRelease')}</button>
-            <button className="action action-secondary" onClick={takeFish}>{t('fishKeep')}</button>
-          </div>
+    <GameDialog titleId="fishing-title" className="dlg-sheet dlg-fishing" onDismiss={onDismiss}>
+      <header className="dlg-head">
+        <h2 id="fishing-title" className="dlg-caption"><UiIcon name="fishing" />{t('fishing')}</h2>
+        <Medal small icon="back" label={t('close')} onClick={onDismiss} />
+      </header>
+      <div className="fishing-play">
+        {showingCatch ? (
+          <div className={'fishing-pond fishing-catch' + (phase === 'released' ? ' is-gone' : '')}><CardPic token="fish" /></div>
+        ) : (
+          <button type="button" className={'fishing-pond fishing-' + phase} aria-disabled={phase === 'waiting'} aria-label={pondLabel} onClick={tapWater}>
+            {phase === 'ready' ? <UiIcon name="fishing" /> : <span className="fishing-float" aria-hidden="true" />}
+            {phase !== 'waiting' && <span className="fishing-tap" aria-hidden="true" />}
+          </button>
         )}
-        {phase === 'released' && (
-          <div className="fishing-actions">
-            <FishingReward shells={FISH_RELEASE_SHELLS} />
-            <button ref={nextAction} className="action action-primary" onClick={onDismiss}>{t('hooray')}</button>
-          </div>
-        )}
+        <Say className="fishing-say" onListen={line ? () => playVoice(line.id, lang) : undefined}>
+          <span role="status" aria-atomic="true">{copy}</span>
+        </Say>
       </div>
+      {phase === 'caught' && (
+        <div className="dlg-foot">
+          <Medal face={<Portrait id="aisha" className="fishing-aisha" />} label={t('fishKeep')}
+            badge={<UiIcon name="cargo" />} className="fishing-keep" onClick={takeFish} />
+          <YesPill label={t('fishRelease')} icon="splash" onClick={releaseFish}
+            autoFocus><Shell className="pill-shell" />+{FISH_RELEASE_SHELLS}</YesPill>
+        </div>
+      )}
+      {phase === 'released' && (
+        <div className="dlg-foot">
+          <RewardPile shells={FISH_RELEASE_SHELLS} plus />
+          <PrimaryButton variant="leaf" icon="check" label={t('hooray')} onClick={onDismiss} autoFocus />
+        </div>
+      )}
     </GameDialog>
   );
 }
 
-function FishingReward({ shells }: { shells: number }) {
-  const { t } = useTranslation();
-  return <span className="reward" aria-label={t('shells')}><Shell className="icon-s" /> +{shells}</span>;
-}
-
 export function FishDelivered({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation();
+  const { lang } = useGame();
   return (
-    <GameDialog titleId="fish-delivered" onDismiss={onDismiss}>
-      <h2 id="fish-delivered">{t('fishDelivered')}</h2>
-      <div className="fishing-actions">
-        <FishingReward shells={FISH_DELIVERY_SHELLS} />
-        <button className="action action-primary" onClick={onDismiss}>{t('hooray')}</button>
+    <GameDialog titleId="fish-delivered" className="dlg-bare" onDismiss={onDismiss}>
+      <div className="dlg-card">
+        <Speaker id="aisha" name={tx(resident('aisha').name, lang)} />
+        <section className="dlg-panel">
+          <Say><span id="fish-delivered">{t('fishDelivered')}</span></Say>
+          <div className="dlg-foot">
+            <RewardPile shells={FISH_DELIVERY_SHELLS} plus />
+            <PrimaryButton variant="leaf" icon="check" label={t('hooray')} onClick={onDismiss} autoFocus />
+          </div>
+        </section>
       </div>
     </GameDialog>
   );

@@ -1,0 +1,334 @@
+/* Stage 3: islander request, reward, onboarding, shop, fishing, parents, rest.
+   Built on the tokens in style.css and the kit (kit.css). docs/UI-GAME-DESIGN.md → «Экраны». */
+
+/* ---------- dialog shells */
+.mission-dialog.dlg-bare {
+  width: min(780px, calc(100% - 16px));
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.mission-dialog.dlg-bare > .mission-sheet { padding: 8px 10px 12px; }
+.mission-dialog.dlg-sheet {
+  width: min(540px, calc(100% - 24px));
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+.mission-dialog.dlg-sheet > .mission-sheet { gap: 14px; padding: 16px 18px 20px; }
+.modal.dlg-modal {
+  z-index: 10;
+  background: #12345192;
+  overflow: auto;
+  align-items: safe center;
+  justify-content: safe center;
+}
+.modal.dlg-modal > .dlg-card, .modal.dlg-modal > .parents-card { margin: auto; }
+
+/* small caption (title is a hint; the picture and voice lead) */
+.dlg-caption, .mission-sheet .dlg-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.dlg-caption .ui-icon { width: 30px; height: 30px; }
+.dlg-title, .mission-sheet .dlg-title { margin: 0; padding-right: 40px; font-size: 24px; font-weight: 900; line-height: 1.15; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- card: big portrait overlapping a paper panel */
+.dlg-card {
+  --face: 200px;
+  --overlap: calc(var(--face) * .3);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--face) minmax(0, 1fr);
+  align-items: center;
+  width: min(760px, 100%);
+  padding-top: 6px;
+  animation: dlg-pop .32s cubic-bezier(.3, 1.5, .5, 1);
+}
+.dlg-who {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  margin-right: calc(var(--overlap) * -1);
+  pointer-events: none;
+}
+.dlg-face {
+  display: block;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  box-shadow: var(--shadow-lg);
+  animation: dlg-bob 3.2s ease-in-out infinite;
+}
+.dlg-face > * { display: block; width: 100%; height: 100%; }
+.dlg-face > .portrait { border-width: 4px; }
+.dlg-name {
+  position: relative;
+  max-width: calc(var(--face) + 40px);
+  margin-top: -20px;
+  padding: 3px 14px 4px;
+  color: #fff;
+  text-align: center;
+  background: var(--coral);
+  border: var(--outline);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 var(--ink);
+  overflow-wrap: anywhere;
+  transform: rotate(-3deg);
+}
+.dlg-panel {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 20px 18px calc(var(--overlap) + 18px);
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+}
+.dlg-corner { position: absolute; top: -14px; right: -14px; z-index: 3; }
+
+/* ---------- rebus: big paper tiles */
+.dlg-rebus {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--lagoon-soft);
+  border: 3px dashed #23304d38;
+  border-radius: 20px;
+}
+.rebus-tile, .rebus-arrow {
+  --t: min(84px, calc((100cqi - 48px) / 4.6));
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.rebus-tile {
+  width: var(--t);
+  height: var(--t);
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.rebus-tile:nth-child(odd) { transform: rotate(-2deg); }
+.rebus-tile:nth-child(even) { transform: rotate(2deg); }
+.rebus-tile > * { width: 86%; height: 86%; }
+.rebus-tile > .portrait { border-width: 2px; }
+.rebus-arrow { width: calc(var(--t) * .55); height: var(--t); }
+.rebus-arrow > * { width: 100%; height: auto; }
+
+/* ---------- speech bubble + listen medal */
+.dlg-say { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dlg-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-height: 7.8em;
+  overflow: auto;
+  padding: 10px 16px;
+  background: #fff;
+  border: var(--outline);
+  border-radius: 20px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  scrollbar-width: thin;
+}
+.dlg-listen { flex: none; }
+.dlg-listen .kit-face { background: var(--lagoon); }
+
+/* ---------- footer: reward pile on the left, actions on the right */
+.dlg-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding-top: 2px; }
+.dlg-foot-end { justify-content: flex-end; }
+.dlg-actions { display: flex; align-items: center; gap: 16px; margin-left: auto; }
+.dlg-giveup .kit-face { background: #e9e4da; }
+.dlg-giveup .kit-face .ui-icon { opacity: .55; }
+.kit-yes .pill-shell { width: 32px; height: 32px; }
+
+.dlg-pile { display: inline-flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 900; line-height: 1; }
+.pile-part { display: inline-flex; align-items: center; gap: 4px; }
+.pile-stack { display: inline-flex; align-items: flex-end; }
+.pile-icon { width: 40px; height: 40px; flex: none; }
+.pile-stack .pile-icon + .pile-icon { margin-left: -24px; }
+.pile-stack .pile-icon:nth-child(2) { transform: translateY(-7px) rotate(-14deg); }
+.pile-stack .pile-icon:nth-child(3) { transform: rotate(12deg); }
+
+/* ---------- reward screen */
+.dlg-celebrate { overflow: hidden; }
+.dlg-celebrate .confetti { z-index: 0; }
+.cel-rays {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 170vmax;
+  height: 170vmax;
+  margin: -85vmax 0 0 -85vmax;
+  background: repeating-conic-gradient(#ffd76a66 0deg 9deg, #0000 9deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0 14%, #0000 48%);
+  mask-image: radial-gradient(circle, #000 0 14%, #0000 48%);
+  pointer-events: none;
+  animation: cel-spin 40s linear infinite;
+}
+.cel-card { --face: 180px; width: min(700px, 100%); z-index: 1; }
+.cel-thanks { display: block; font-size: 28px; font-weight: 900; line-height: 1.1; color: var(--ink); }
+.cel-full { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 15px; font-weight: 700; line-height: 1.25; }
+.cel-card .dlg-bubble { max-height: 6.5em; }
+.cel-card .dlg-foot { flex-wrap: nowrap; }
+.cel-card .dlg-foot > .kit-primary { flex: none; }
+.cel-gains { display: inline-flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.cel-gains .dlg-pile { animation: dlg-pop .45s cubic-bezier(.3, 1.6, .5, 1) .35s both; }
+.cel-level {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  animation: cel-badge .6s cubic-bezier(.3, 1.6, .5, 1) 1.2s both;
+}
+.cel-level-star { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 0 var(--ink)); }
+.cel-level b { position: relative; margin-top: 8px; font-size: 25px; font-weight: 900; color: var(--ink); }
+.cel-level-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 12px 2px 4px;
+  background: var(--sun);
+  border: var(--outline);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  animation: cel-badge .6s cubic-bezier(.3, 1.6, .5, 1) 1.3s both;
+}
+.cel-level-tag .pile-icon { width: 30px; height: 30px; }
+
+/* shells and stars fly from the centre into the counters top-left */
+.cel-fly { position: fixed; left: 50%; top: 50%; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.cel-flyer { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; opacity: 0; animation: cel-fly-shell 1.05s cubic-bezier(.55, -.2, .75, 1) forwards; }
+.cel-flyer.to-star { animation-name: cel-fly-star; }
+.cel-flyer .pile-icon { width: 44px; height: 44px; filter: drop-shadow(0 3px 0 #23304d88); }
+@keyframes cel-fly-shell {
+  0% { opacity: 0; transform: translate(var(--jx, 0), 70px) scale(.3); }
+  25% { opacity: 1; transform: translate(var(--jx, 0), 0) scale(1.15); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--shell-x, -40vw), var(--shell-y, -40vh)) scale(.55); }
+}
+@keyframes cel-fly-star {
+  0% { opacity: 0; transform: translate(var(--jx, 0), 70px) scale(.3); }
+  25% { opacity: 1; transform: translate(var(--jx, 0), 0) scale(1.2) rotate(30deg); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--star-x, -30vw), var(--star-y, -40vh)) scale(.55) rotate(180deg); }
+}
+/* the counters stay above the dim layer so the flyers land in them, and bump when they do */
+.hud:has(.dlg-celebrate) .hud-tl { z-index: 11; }
+.hud:has(.dlg-celebrate) .hud-plaques .kit-plaque { animation: cel-bump .3s ease-out 1.6s 3; }
+@keyframes cel-bump { 50% { transform: scale(1.14); } }
+@keyframes cel-spin { to { transform: rotate(360deg); } }
+@keyframes cel-badge { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dlg-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dlg-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+/* ---------- onboarding */
+.dlg-onboard .dlg-panel { padding-top: 20px; }
+
+/* ---------- parents corner (styling only) */
+.parents-card {
+  position: relative;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+}
+.pc-head h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.pc-head h2 .ui-icon { width: 32px; height: 32px; }
+.pc-stats > div { border: var(--outline); border-radius: var(--radius-s); }
+.hud .parents-card .hold-btn {
+  min-height: var(--pill);
+  padding: 10px 26px;
+  background: var(--paper);
+  border: var(--outline) !important;
+  border-radius: 999px;
+  box-shadow: var(--shadow-lg);
+  font-size: 20px;
+}
+.hud .parents-card .hold-btn .ui-icon { width: 34px; height: 34px; }
+.hud .parents-card .pc-pill {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 3px solid var(--ink) !important;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 15px;
+  font-weight: 900;
+}
+.hud .parents-card .pc-pill:active { transform: translateY(3px); box-shadow: var(--shadow-press); }
+.hud .parents-card .pc-pill.on { background: var(--sun); }
+.hud .parents-card .small-btn.danger {
+  padding: 6px 14px;
+  border: 3px solid var(--coral) !important;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--coral);
+  opacity: 1;
+  font-size: 15px;
+}
+
+/* ---------- portrait phones: portrait on top, panel under it */
+@media (max-width: 600px) {
+  .dlg-card { --face: 150px; --overlap: 34px; grid-template-columns: minmax(0, 1fr); }
+  .cel-card { --face: 150px; }
+  .dlg-who { margin: 0 0 calc(var(--overlap) * -1); }
+  .dlg-panel { padding: calc(var(--overlap) + 12px) 16px 16px; }
+  .dlg-who:not(:has(.dlg-name)) + .dlg-panel { padding-top: calc(var(--overlap) + 24px); }
+  .dlg-bubble { font-size: 18px; max-height: 11em; }
+  .cel-thanks { font-size: 24px; }
+  .dlg-pile { font-size: 24px; }
+  .dlg-actions { gap: 12px; }
+}
+/* low landscape phones (844×390) */
+@media (max-height: 460px) {
+  .dlg-card { --face: 150px; }
+  .cel-card { --face: 140px; }
+  .dlg-panel { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .rebus-tile, .rebus-arrow { --t: min(64px, calc((100cqi - 48px) / 4.6)); }
+  .dlg-rebus { padding: 6px; }
+  .dlg-bubble { max-height: 5.6em; padding: 7px 14px; font-size: 16px; }
+  .cel-card .dlg-bubble { max-height: 4.4em; }
+  .cel-thanks { font-size: 24px; }
+  .cel-full { display: none; }
+  .dlg-name { font-size: 15px; }
+  .dlg-title, .mission-sheet .dlg-title { font-size: 21px; }
+  .pile-icon { width: 34px; height: 34px; }
+  .dlg-pile { font-size: 22px; }
+  .mission-dialog.dlg-sheet > .mission-sheet { gap: 10px; padding: 12px 16px 14px; }
+  .pc-body { gap: 8px; }
+  .parents-card { gap: 8px; padding: 12px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-card, .dlg-face, .cel-rays, .cel-level, .cel-level-tag, .cel-gains .dlg-pile { animation: none; }
+  .cel-flyer { display: none; }
+  .hud:has(.dlg-celebrate) .hud-plaques .kit-plaque { animation: none; }
+}

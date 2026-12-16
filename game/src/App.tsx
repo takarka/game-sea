@@ -36,6 +36,7 @@ export default function App() {
     onDock: (id) => { useGame.getState().setDocked(id); soundscape.playSfx('dock'); },
     onLeave: () => useGame.getState().setDocked(null),
     onCollect: (item) => { useGame.getState().event({ type: 'collected', item }); soundscape.playSfx('collect'); },
+    onPickup: (kind) => { useGame.getState().pickup(kind); soundscape.playSfx(kind === 'bottle' ? 'celebrate' : 'collect'); },
     onFuelUsed: (units) => {
       const { motorFuel, consumeMotorFuel, lang } = useGame.getState();
       consumeMotorFuel(units);
@@ -60,6 +61,9 @@ export default function App() {
   useEffect(() => { game.setSpeedLevel(speedLevel); }, [game, speedLevel]);
   useEffect(() => { game.setCaptainLevel(captainLevel); }, [game, captainLevel]);
   useEffect(() => { game.setLighthouseLit(lighthouseLit); }, [game, lighthouseLit]);
+  // stage 7: "gently" mode for a passenger who asked to sail quietly
+  const gentle = useGame((s) => s.gentle);
+  useEffect(() => { game.gentle = gentle; }, [game, gentle]);
   useEffect(() => {
     game.setMotorFuel(useGame.getState().motorFuel);
     return useGame.subscribe((state, previous) => {
@@ -76,6 +80,8 @@ export default function App() {
     const id = setInterval(() => {
       if (game.wantsToMove) setSailed(true);
       soundscape.updateBoat(game.motorOnOars ? 'rowboat' : game.boatDef.id, Math.abs(game.boat.speed) / game.boatDef.maxSpeed);
+      // stage 7: a passenger's wish (gently / fast) counts the time sailed that way
+      useGame.getState().wishTick(Math.abs(game.boat.speed) / game.boatDef.maxSpeed, 0.15, !game.dockedAt && Math.abs(game.boat.speed) > 0.2);
     }, 150);
     return () => clearInterval(id);
   }, [game]);
@@ -99,7 +105,7 @@ export default function App() {
             x: game.boat.x,
             z: game.boat.z,
             yaw: game.boat.yaw,
-            dest: game.destination ? { x: game.destination.x, z: game.destination.z, port: game.destination.port } : null,
+            dest: game.destination ? { x: game.destination.x, z: game.destination.z, port: game.destination.port, via: game.destination.via } : null,
           })}
           onSwap={(id) => { void game.swapBoat(id); }}
           onReset={() => { game.returnHome(); void game.swapBoat('rowboat'); }} showHint={!sailed} />

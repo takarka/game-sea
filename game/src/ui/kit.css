@@ -1,0 +1,118 @@
+/* Game kit: three button kinds (Medal, Primary, Yes pill) and the Plaque counter.
+   The button element itself is transparent; the round "face" carries outline, fill and shadow. */
+.kit-medal, .kit-primary, .kit-yes {
+  pointer-events: auto;
+  font: 900 15px/1.1 'Nunito', system-ui, sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kit-medal, .kit-primary {
+  display: inline-grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.kit-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+}
+.kit-medal .kit-face { width: var(--medal); height: var(--medal); background: var(--paper); font-size: 17px; }
+.kit-medal .kit-face .ui-icon { width: 36px; height: 36px; }
+.kit-medal.is-on .kit-face { background: var(--sun); }
+.kit-medal-small .kit-face { width: 48px; height: 48px; }
+.kit-medal-small .kit-face .ui-icon { width: 28px; height: 28px; }
+.kit-primary .kit-face { width: var(--primary); height: var(--primary); box-shadow: var(--shadow-lg); }
+.kit-primary .kit-face .ui-icon { width: 50px; height: 50px; }
+.kit-sun .kit-face { background: var(--sun); }
+.kit-leaf .kit-face { background: var(--leaf); }
+.kit-caption {
+  max-width: 96px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 14px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.kit-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 13px;
+}
+.kit-medal:active .kit-face, .kit-primary:active .kit-face {
+  transform: translateY(4px);
+  box-shadow: var(--shadow-press);
+}
+.kit-medal:focus-visible, .kit-primary:focus-visible, .kit-yes:focus-visible { outline: none; }
+.kit-medal:focus-visible .kit-face, .kit-primary:focus-visible .kit-face, .kit-yes:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.kit-yes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 96px;
+  height: var(--pill);
+  padding: 0 24px 0 16px;
+  background: var(--leaf);
+  color: #fff;
+  border: var(--outline);
+  border-radius: 999px;
+  box-shadow: var(--shadow-lg);
+  font-size: 24px;
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+}
+.kit-yes .ui-icon { width: 40px; height: 40px; }
+.kit-yes-text { display: inline-flex; align-items: center; gap: 4px; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
+.kit-yes:active { transform: translateY(4px); box-shadow: var(--shadow-press); }
+.kit-yes:disabled { filter: grayscale(.8); opacity: .6; cursor: default; transform: none; }
+
+.kit-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 14px 0 6px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.kit-plaque-icon { display: grid; place-items: center; }
+.kit-plaque-icon svg { width: 36px; height: 36px; }
+.kit-plaque-body { display: grid; gap: 3px; min-width: 30px; }
+.kit-plaque-body b { font-size: 22px; font-weight: 900; line-height: 1; }
+.kit-progress { display: block; width: 44px; height: 8px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper); overflow: hidden; }
+.kit-progress i { display: block; height: 100%; background: var(--sun); }
+
+@media (max-height: 460px), (max-width: 420px) {
+  .kit-plaque { height: 46px; padding-right: 10px; }
+  .kit-plaque-icon svg { width: 30px; height: 30px; }
+  .kit-plaque-body b { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-face, .kit-yes { transition: none; }
+}

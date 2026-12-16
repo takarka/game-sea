@@ -1,0 +1,158 @@
+/* Corner HUD: counters top-left, task chip top-centre, map + menu top-right,
+   Alem bottom-left, the one main action bottom-right. */
+
+/* ---------- top-left: plaques (+ fuel for the motorboat) */
+.hud-tl { position: absolute; top: var(--safe-t); left: var(--safe-l); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.hud-plaques { display: flex; gap: 8px; }
+.hud-fuel { display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 6px; background: var(--paper); border: var(--outline); border-radius: var(--radius-s); box-shadow: var(--shadow); }
+.hud-fuel .fuel-tank { width: 34px; height: 34px; }
+.hud-fuel .ui-icon { width: 30px; height: 30px; }
+
+/* ---------- top-right: map + menu (helm) */
+.hud-tr { position: absolute; top: var(--safe-t); right: var(--safe-r); z-index: 6; display: flex; gap: 10px; }
+.hud-menu-shade { position: fixed; inset: 0; z-index: 4; pointer-events: auto; }
+.hud-menu {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--medal) + 18px);
+  right: var(--safe-r);
+  z-index: 5;
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px 12px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  pointer-events: auto;
+  animation: hud-pop .18s cubic-bezier(.3, 1.5, .5, 1);
+  transform-origin: top right;
+}
+.hud-menu::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  right: calc(var(--medal) / 2 - 10px);
+  width: 16px;
+  height: 16px;
+  background: var(--paper);
+  border-top: var(--outline);
+  border-left: var(--outline);
+  transform: rotate(45deg);
+}
+.lang-face { font-size: 17px; font-weight: 900; letter-spacing: .02em; }
+@keyframes hud-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- top-centre: current task */
+.hud .mission-chip {
+  position: absolute;
+  top: var(--safe-t);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 440px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--outline);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+}
+.hud .mission-chip:active { transform: translate(-50%, 3px); box-shadow: var(--shadow-press); }
+.mission-chip .card-pics { min-width: 0; overflow: hidden; }
+.mission-chip .pic { width: 36px; height: 36px; }
+.chip-count { font-size: 20px; font-weight: 900; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.dots i.on { background: var(--leaf); }
+.dots i.current { background: var(--sun); }
+.nav-compass { width: 40px; height: 40px; border-radius: 50%; background: var(--sand); border: var(--outline); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.nav-compass svg { width: 26px; height: 26px; transition: transform .12s linear; }
+
+/* ---------- bottom-right: the one main action */
+.hud-br { position: absolute; right: var(--safe-r); bottom: calc(var(--safe-b) + 6px); }
+
+/* ---------- bottom-left: Alem */
+.note {
+  position: absolute;
+  left: var(--safe-l);
+  bottom: calc(var(--safe-b) + 4px);
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(480px, calc(100% - var(--primary) - 56px));
+  animation: note-in .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.note-face { width: 66px; height: 66px; flex: none; box-shadow: var(--shadow); }
+.note-bubble {
+  position: relative;
+  margin-bottom: 22px;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.note-bubble::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  bottom: 10px;
+  width: 14px;
+  height: 14px;
+  background: var(--paper);
+  border-left: var(--outline);
+  border-bottom: var(--outline);
+  transform: rotate(45deg);
+}
+/* in port the bottom-right cluster can hold a second medal ("just leave") */
+.hud:has(.port-go > .kit-medal) .note { max-width: min(480px, calc(100% - var(--primary) - var(--medal) - 72px)); }
+@keyframes note-in { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- "tap the sea" hint, between the bottom corners */
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(560px, calc(100% - 2 * (var(--primary) + 36px)));
+  padding: 10px 18px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+  animation: hint-bob 2s ease-in-out infinite;
+}
+.hint small { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; opacity: .7; }
+@media (pointer: coarse) { .hint small { display: none; } }
+@keyframes hint-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+
+/* portrait phones: the task chip gets its own row under the corners */
+@media (max-width: 600px) {
+  .hud .mission-chip { top: calc(var(--safe-t) + var(--medal) + 14px); max-width: calc(100% - 140px); }
+  /* the fuel tank sits under the counters: the chip moves right of it */
+  .hud:has(.hud-fuel) .mission-chip { left: auto; right: var(--safe-r); transform: none; max-width: calc(100% - 124px); }
+  .hud:has(.hud-fuel) .mission-chip:active { transform: translateY(3px); }
+  .hint { bottom: calc(var(--safe-b) + var(--primary) + 28px); max-width: calc(100% - 8px); }
+  .note-bubble { font-size: 18px; }
+  /* in port Alem speaks above the bottom cluster */
+  .hud:has(.port-go > .kit-primary, .port-go-main) .note { bottom: calc(var(--safe-b) + var(--primary) + 44px); max-width: calc(100% - 8px); }
+}
+@media (max-height: 460px) {
+  .note-bubble { font-size: 18px; padding: 8px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint, .note, .hud-menu { animation: none; }
+}

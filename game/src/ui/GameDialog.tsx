@@ -1,6 +1,16 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import './dialogs.css';
 
-export function GameDialog({ titleId, onDismiss, children }: { titleId: string; onDismiss: () => void; children: ReactNode }) {
+/**
+ * Modal paper sheet on a native <dialog>. `className` adds a variant:
+ * `dlg-bare` drops the sheet's own paper so a dialog can draw its panel and let a portrait overlap it.
+ */
+export function GameDialog({ titleId, onDismiss, className, children }: {
+  titleId: string;
+  onDismiss: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -12,7 +22,7 @@ export function GameDialog({ titleId, onDismiss, children }: { titleId: string; 
   return (
     <dialog
       ref={ref}
-      className="mission-dialog"
+      className={className ? `mission-dialog ${className}` : 'mission-dialog'}
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onDismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onDismiss(); }}

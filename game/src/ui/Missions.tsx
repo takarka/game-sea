@@ -1,51 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
 import { island, mission, missionsAt, levelFor, resident } from '../content';
-import type { MissionDef } from '../content/types';
 import { tx } from '../i18n';
 import { useNav } from '../state/nav';
 import { useGame } from '../state/store';
 import { CardPic, Portrait, Shell, Star } from './icons';
 import { UiIcon } from './UiIcon';
 import { GameDialog } from './GameDialog';
-
-function Reward({ def }: { def: MissionDef }) {
-  const { t } = useTranslation();
-  return (
-    <span className="reward" role="img" aria-label={t('rewardAmounts', def.reward)}>
-      <span aria-hidden="true"><Shell className="icon-s" />{def.reward.shells}</span>
-      <span aria-hidden="true"><Star className="icon-s" />{def.reward.stars}</span>
-    </span>
-  );
-}
+import { Medal, PrimaryButton, YesPill } from './kit';
+import { Rebus, RewardPile, Say, Speaker } from './dialogKit';
 
 function CardRow({ card }: { card: string[] }) {
   return <span className="card-pics" aria-hidden="true">{card.map((tk, i) => <CardPic key={i} token={tk} />)}</span>;
 }
 
-/** Task cards on the port's board. Tapping a card opens the islander's request. */
-export function TaskBoard({ island }: { island: string }) {
+/**
+ * The port's task board: one paper leaf per request, with the rebus picture big,
+ * the reward as shells and stars, and the title small. Tapping a leaf opens the islander's request.
+ */
+export function TaskBoardDialog({ island, onClose }: { island: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const { stars, completed, active, lang, showOffer } = useGame();
-  if (active) return null;
+  const { stars, completed, lang, showOffer } = useGame();
   const list = missionsAt(island, levelFor(stars), completed);
-  if (!list.length) return null;
   return (
-    <div className="task-board" role="group" aria-label={t('tasks')}>
-      {list.map((m) => (
-        <button key={m.id} className="task-card" onClick={() => showOffer(m.id)}>
-          <span className="task-illustration"><CardRow card={m.card} /></span>
-          <strong>{tx(m.title, lang)}</strong>
-          <Reward def={m} />
-        </button>
-      ))}
-    </div>
+    <GameDialog titleId="board-title" onDismiss={onClose}>
+      <div className="board-head">
+        <h2 id="board-title"><UiIcon name="board" />{t('tasks')}</h2>
+        <Medal small icon="back" label={t('close')} onClick={onClose} />
+      </div>
+      <div className="board-leaves">
+        {list.map((m) => (
+          <button key={m.id} type="button" className="board-leaf" onClick={() => { onClose(); showOffer(m.id); }}
+            aria-label={`${tx(m.title, lang)}. ${t('rewardAmounts', m.reward)}`}>
+            <span className="leaf-pin" aria-hidden="true" />
+            <span className="leaf-pics"><CardRow card={m.card} /></span>
+            <span className="leaf-reward" aria-hidden="true">
+              <span><Shell className="icon-s" />{m.reward.shells}</span>
+              <span><Star className="icon-s" />{m.reward.stars}</span>
+            </span>
+            <span className="leaf-title" aria-hidden="true">{tx(m.title, lang)}</span>
+          </button>
+        ))}
+      </div>
+    </GameDialog>
   );
 }
 
-/** The islander asks for help: big portrait, speech bubble, yes / later. */
+/**
+ * «Просьба жителя»: the islander's big portrait overlaps a paper panel with the request as a rebus,
+ * the reward as a pile of shells and stars, the phrase in a bubble (with "listen"), and a green "Yes!".
+ */
 export function OfferDialog() {
   const { t } = useTranslation();
   const { offer, active, lang, accept, showOffer, giveUp } = useGame();
@@ -57,32 +63,32 @@ export function OfferDialog() {
   if (!offer) return null;
   const def = mission(offer);
   const isActive = active?.id === offer;
+  const close = () => showOffer(null);
   return (
-    <GameDialog titleId="mission-title" onDismiss={() => showOffer(null)}>
-      <h2 id="mission-title">{tx(def.title, lang)}</h2>
-      <div className="mission-story">
-        <div className="mission-route"><CardRow card={def.card} /></div>
-        <div className="mission-speech">
-          <span aria-hidden="true"><Portrait id={def.giver} className="mission-speaker" /></span>
-          <div><b>{tx(resident(def.giver).name, lang)}</b><p>{tx(def.intro, lang)}</p></div>
-          <button className="voice-btn" onClick={() => playVoice(def.intro.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>
-        </div>
-      </div>
-      <div className="mission-footer">
-        <div className="mission-reward"><span>{t('missionReward')}</span><Reward def={def} /></div>
-        <div className="mission-actions">
-          {isActive ? (
-            <>
-              <button className="action action-secondary" onClick={giveUp}>{t('giveUp')}</button>
-              <button className="action action-primary" onClick={() => showOffer(null)}>{t('goOn')}</button>
-            </>
-          ) : (
-            <>
-              <button className="action action-secondary" onClick={() => showOffer(null)}>{t('later')}</button>
-              <button className="action action-primary" onClick={() => accept(def.id)}><UiIcon name="check" />{t('help')}</button>
-            </>
-          )}
-        </div>
+    <GameDialog titleId="mission-title" className="dlg-bare" onDismiss={close}>
+      <div className="dlg-card dlg-offer">
+        <Speaker id={def.giver} name={tx(resident(def.giver).name, lang)} />
+        <section className="dlg-panel">
+          <h2 id="mission-title" className="dlg-caption">{tx(def.title, lang)}</h2>
+          <Rebus card={def.card} />
+          <Say onListen={() => playVoice(def.intro.id, lang)}>{tx(def.intro, lang)}</Say>
+          <div className="dlg-foot">
+            <RewardPile shells={def.reward.shells} stars={def.reward.stars} />
+            <span className="dlg-actions">
+              {isActive ? (
+                <>
+                  <Medal small icon="close" label={t('giveUp')} className="dlg-giveup" onClick={giveUp} />
+                  <YesPill label={t('goOn')} icon="sail" onClick={close}>{t('nextShort')}</YesPill>
+                </>
+              ) : (
+                <>
+                  <Medal small icon="back" label={t('later')} onClick={close} />
+                  <YesPill label={t('help')} onClick={() => accept(def.id)} autoFocus>{t('yesShort')}</YesPill>
+                </>
+              )}
+            </span>
+          </div>
+        </section>
       </div>
     </GameDialog>
   );
@@ -113,8 +119,8 @@ export function MissionChip() {
       )}
       {nav && (
         <span className="nav-compass" aria-hidden="true">
-          <svg viewBox="0 0 24 24" style={{ transform: `rotate(${Math.round(nav.angleDeg)}deg)` }}>
-            <path d="M12 2 L19 19 L12 15 L5 19 Z" fill="#ff9800" stroke="#23304d" strokeWidth="2" strokeLinejoin="round" />
+          <svg viewBox="0 0 48 48" style={{ transform: `rotate(${Math.round(nav.angleDeg)}deg)` }}>
+            <path d="M24 4 38 40 24 32 10 40Z" fill="#e0553c" stroke="#23304d" strokeWidth="3" strokeLinejoin="round" />
           </svg>
         </span>
       )}
@@ -145,47 +151,90 @@ export function NoteBubble() {
     visit: t('noteVisit'),
   }[s.type];
   return (
-    <div className="note" key={note.key}>
+    <div className="note" key={note.key} role="status">
       <Portrait id="alem" className="note-face" />
-      <div className="bubble">{text}</div>
+      <div className="note-bubble">{text}</div>
     </div>
   );
 }
 
-/** Mission done: confetti, thanks from the islander, shells and stars. */
+/** Screen-space centre of the counter plaques (shells first, then stars), relative to the screen centre. */
+function plaqueTargets(): [number, number][] {
+  const icons = document.querySelectorAll('.hud-plaques .kit-plaque-icon');
+  return [0, 1].map((i) => {
+    const r = icons[i]?.getBoundingClientRect();
+    const x = r ? r.left + r.width / 2 : 40 + i * 110;
+    const y = r ? r.top + r.height / 2 : 40;
+    return [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)];
+  });
+}
+
+/**
+ * «Награда»: sun rays, the speaker's portrait and a short bubble (the full thanks is spoken),
+ * shells and stars fly into the counters top-left, a level-up badge, one green check to close.
+ */
 export function CelebrationScreen() {
   const { t } = useTranslation();
   const { celebration, lang, closeCelebration } = useGame();
+  const flyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!celebration) return;
     soundscape.playSfx('celebrate');
     playVoice(mission(celebration.missionId).done.id, lang);
     return stopVoice;
   }, [celebration?.missionId, lang]);
+  useLayoutEffect(() => {
+    const layer = flyRef.current;
+    if (!layer) return;
+    const [[sx, sy], [tx2, ty2]] = plaqueTargets();
+    layer.style.setProperty('--shell-x', `${sx}px`);
+    layer.style.setProperty('--shell-y', `${sy}px`);
+    layer.style.setProperty('--star-x', `${tx2}px`);
+    layer.style.setProperty('--star-y', `${ty2}px`);
+  }, [celebration?.missionId]);
   if (!celebration) return null;
   const def = mission(celebration.missionId);
   const speaker = def.done.speaker ?? def.giver;
+  const shellFlyers = Math.min(6, Math.max(1, celebration.shells));
+  const starFlyers = Math.min(3, celebration.stars);
   return (
-    <div className="modal celebrate" onClick={closeCelebration}>
-      <div className="confetti">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.18}s`, background: ['#ffc23d', '#e2483a', '#3b7be0', '#4cb050', '#ff8fb8'][i % 5] }} />)}</div>
-      <div className="offer" onClick={(e) => e.stopPropagation()}>
-        <h2>{t('wellDone')}</h2>
-        <div className="offer-who">
-          <Portrait id={speaker} className="giver-big" />
-          <div className="bubble">
-            <div className="bubble-head">
-              <b>{tx(resident(speaker).name, lang)}</b>
-              <button className="voice-btn" onClick={() => playVoice(def.done.id, lang)} aria-label={t('replayVoice')}><UiIcon name="replay" /></button>
-            </div>
-            <p>{tx(def.done, lang)}</p>
+    <div className="modal dlg-modal dlg-celebrate" onClick={closeCelebration}>
+      <div className="cel-rays" aria-hidden="true" />
+      <div className="confetti">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.18}s`, background: ['#ffc23d', '#e0553c', '#7fd8cf', '#5cc25a', '#ff8fb8'][i % 5] }} />)}</div>
+      <div className="cel-fly" ref={flyRef} aria-hidden="true">
+        {Array.from({ length: shellFlyers }, (_, i) => (
+          <i key={`s${i}`} className="cel-flyer to-shell" style={{ animationDelay: `${0.7 + i * 0.12}s`, '--jx': `${(i % 3 - 1) * 26}px` } as CSSProperties}><Shell className="pile-icon" /></i>
+        ))}
+        {Array.from({ length: starFlyers }, (_, i) => (
+          <i key={`t${i}`} className="cel-flyer to-star" style={{ animationDelay: `${1.1 + i * 0.2}s`, '--jx': `${(i - 1) * 30}px` } as CSSProperties}><Star className="pile-icon" /></i>
+        ))}
+      </div>
+      <div className="dlg-card cel-card" role="dialog" aria-modal="true" aria-labelledby="cel-title" onClick={(e) => e.stopPropagation()}>
+        <Speaker id={speaker} name={tx(resident(speaker).name, lang)}>
+          {celebration.levelUp && (
+            <span className="cel-level" role="img" aria-label={t('levelUp', { level: celebration.levelUp })}>
+              <Star className="cel-level-star" /><b aria-hidden="true">{celebration.levelUp}</b>
+            </span>
+          )}
+        </Speaker>
+        <section className="dlg-panel">
+          <Say onListen={() => playVoice(def.done.id, lang)}>
+            <b id="cel-title" className="cel-thanks">{t('thanksCaptain')}</b>
+            <small className="cel-full">{tx(def.done, lang)}</small>
+          </Say>
+          <div className="dlg-foot">
+            <span className="cel-gains">
+              <RewardPile shells={celebration.shells} stars={celebration.stars} plus />
+              {celebration.levelUp && <span className="cel-level-tag" aria-hidden="true"><Star className="pile-icon" />{t('newLevel')}</span>}
+              {celebration.bonus && (
+                <span className="cel-level-tag cel-bonus" role="img" aria-label={t('bonusStar')}>
+                  <UiIcon name={celebration.bonus === 'slow' ? 'slow' : 'speed'} />+1<Star className="pile-icon" />
+                </span>
+              )}
+            </span>
+            <PrimaryButton variant="leaf" icon="check" label={t('hooray')} onClick={closeCelebration} autoFocus />
           </div>
-        </div>
-        <div className="reward big-reward">
-          <span className="fly"><Shell />+{celebration.shells}</span>
-          <span className="fly">{Array.from({ length: celebration.stars }, (_, i) => <Star key={i} />)}</span>
-        </div>
-        {celebration.levelUp && <div className="level-up"><Star className="icon-s" /> {t('levelUp', { level: celebration.levelUp })}</div>}
-        <div className="offer-buttons"><button className="big yes" onClick={closeCelebration}>{t('hooray')}</button></div>
+        </section>
       </div>
     </div>
   );

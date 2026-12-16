@@ -1,0 +1,136 @@
+/* Sea chart: parchment in a wooden frame, drawn islands, clouds over locked zones. */
+.wmap {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+  padding: 10px;
+  background:
+    repeating-linear-gradient(97deg, #0000 0 22px, #8a552a33 22px 24px, #0000 24px 51px, #fff3 51px 52px),
+    linear-gradient(#c58b52, #a8703f);
+  animation: wmap-in .26s ease-out;
+}
+.wmap-paper {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 45%, #fdf4dc 0 55%, #f1dfb2 85%, #e3c88c);
+  box-shadow: inset 0 0 0 5px #fffaf0aa, inset 0 0 36px #9a6a2f55, 0 4px 0 #6d4422;
+}
+.wmap-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+/* sea */
+.wm-deep { fill: #3f8fc2; }
+.wm-sea-edge { fill: none; stroke: var(--ink); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.wm-wave { fill: none; stroke: #fff; stroke-opacity: .5; stroke-width: 2.4; stroke-linecap: round; }
+
+/* islands (paths in metres; strokes stay screen-thin) */
+.wm-land path { vector-effect: non-scaling-stroke; fill-rule: evenodd; }
+.wm-shallow { fill: #b6ece4; opacity: .8; }
+.wm-sand { fill: var(--sand); stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: round; }
+.wm-grass { fill: #7cc457; stroke: #4b9447; stroke-width: 1.2px; }
+.wm-hill { fill: #5aa64a; stroke: #3f8a44; stroke-width: 1.2px; }
+.wm-ash { fill: #c9b394; }
+.wm-basalt { fill: #8f7a6c; stroke: #6d6473; }
+.wm-rust { fill: #6d6473; stroke: #4c4552; }
+
+.wm-compass { opacity: .9; pointer-events: none; }
+.wm-port-spot { fill: #fffaf0; opacity: 0; }
+.map-port { cursor: pointer; outline: none; }
+.map-port:focus-visible .wm-port-spot { opacity: .7; stroke: var(--focus); stroke-width: 3; }
+
+/* clouds: the ink layer is drawn bigger first, so the union of puffs gets one outline */
+.wm-cloud-ink circle { fill: var(--ink); }
+.wm-cloud circle { fill: #eef1f6; }
+.wm-cloud-lit circle { fill: #fff; }
+.wm-lock-plate { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+.wm-lock-num { font: 900 22px 'Nunito', system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+.wm-lock { transform-box: fill-box; transform-origin: center; }
+.wm-lock.is-shake { animation: wm-shake .45s ease-in-out; }
+
+/* route, goal, marked spot, boat */
+.wm-route-under, .wm-route { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.wm-route-under { stroke: var(--ink); stroke-opacity: .35; }
+.wm-route { stroke: var(--sun); }
+.wm-pin-ring { fill: #ffc23d55; stroke: var(--sun); stroke-width: 3; }
+.wm-pin { fill: var(--coral); stroke: var(--ink); stroke-width: 2.5; }
+.wm-goal { pointer-events: none; }
+.wm-goal-ring { fill: none; stroke: var(--sun); stroke-width: 4; stroke-dasharray: 8 6; animation: wm-spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+.wm-tap { fill: none; stroke: #fff; stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; animation: wm-tap .5s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+.wm-boat { pointer-events: none; }
+.wm-boat-halo { fill: #fffaf0; opacity: .55; }
+.wm-boat-arrow { fill: var(--sun); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+
+.wm-label {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 900;
+  fill: var(--ink);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.wm-label.is-goal { fill: #9a4a12; }
+
+/* corners: back (top right), sail (bottom right), Alem (bottom left) */
+.wmap-back { position: absolute; top: max(8px, calc(var(--safe-t) - 10px)); right: max(8px, calc(var(--safe-r) - 10px)); }
+.wmap-go { position: absolute; right: max(8px, calc(var(--safe-r) - 10px)); bottom: max(8px, calc(var(--safe-b) - 10px)); }
+.wmap-alem {
+  position: absolute;
+  left: max(8px, calc(var(--safe-l) - 10px));
+  bottom: max(8px, calc(var(--safe-b) - 10px));
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100% - var(--primary) - 48px);
+  pointer-events: none;
+}
+.wmap-alem-face { width: 64px; height: 64px; flex: none; border-radius: 50%; border: var(--outline); background: var(--lagoon-soft); box-shadow: var(--shadow); object-fit: cover; }
+.wmap-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 7px 14px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  font: 800 17px/1.2 'Nunito', system-ui, sans-serif;
+  color: var(--ink);
+}
+.wmap-bubble .ui-icon { width: 26px; height: 26px; flex: none; }
+.wmap-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 10px;
+  width: 12px;
+  height: 12px;
+  background: var(--paper);
+  border-left: var(--outline);
+  border-bottom: var(--outline);
+  transform: rotate(45deg);
+}
+
+@keyframes wmap-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes wm-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-4deg); } 75% { transform: translateX(6px) rotate(4deg); } }
+@keyframes wm-spin { to { transform: rotate(360deg); } }
+@keyframes wm-tap { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .wmap, .wm-goal-ring, .wm-lock.is-shake, .wm-tap { animation: none; }
+}

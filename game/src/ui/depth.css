@@ -1,0 +1,252 @@
+/* Stage 7 «Глубина»: loading by hand on the pier, passenger wishes, sticker album and toasts.
+   Same tokens and outline as the kit (style.css :root, kit.css). */
+
+/* ---------- «причал»: boxes on the pier and the boat, bottom-left (where Алем lives) */
+.dock {
+  position: absolute;
+  left: var(--safe-l);
+  bottom: calc(var(--safe-b) + 4px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: calc(100% - var(--primary) - var(--medal) - 64px);
+  pointer-events: none;
+  animation: dock-in .35s cubic-bezier(.3, 1.4, .5, 1);
+}
+.dock-say { display: flex; align-items: flex-end; gap: 8px; animation: dock-say .3s cubic-bezier(.3, 1.5, .5, 1); }
+.dock-face { width: 56px; height: 56px; flex: none; box-shadow: var(--shadow); }
+.dock-bubble {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 7px 14px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.dock-bubble::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  bottom: 8px;
+  width: 13px;
+  height: 13px;
+  background: var(--paper);
+  border-left: var(--outline);
+  border-bottom: var(--outline);
+  transform: rotate(45deg);
+}
+.dock-panel {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 10px 14px 10px 12px;
+  background:
+    repeating-linear-gradient(90deg, #0000 0 38px, #9a643055 38px 41px),
+    var(--wood);
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  pointer-events: auto;
+}
+.dock-boxes { display: flex; gap: 8px; flex-wrap: nowrap; }
+.hud .dock-box, .dock-box {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  padding: 3px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  touch-action: none;
+  cursor: grab;
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dock-box .pic { width: 100%; height: 100%; pointer-events: none; }
+.dock-box:active { box-shadow: var(--shadow-press); cursor: grabbing; }
+.dock-box.is-fly {
+  z-index: 2;
+  transform: translate(var(--fx, 0), var(--fy, 0)) scale(.55) !important;
+  transition: transform .42s cubic-bezier(.5, -0.3, .6, 1);
+  box-shadow: none;
+}
+.dock-box.is-in { visibility: hidden; }
+.dock-box.is-wobble { animation: dock-wobble .5s ease-in-out; background: #ffe3dc; }
+.dock-box:disabled { cursor: default; }
+.dock-boat { position: relative; width: 168px; height: 92px; flex: none; }
+.dock-hull { position: absolute; left: 0; bottom: 0; width: 168px; height: 63px; }
+.dock-slots {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 38px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.dock-slot {
+  width: 40px;
+  height: 40px;
+  border: 3px dashed var(--slot, var(--ink));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--slot, #fff) 22%, #fffaf0);
+}
+.dock-slot.is-full { border: 0; background: none; animation: dock-plop .3s cubic-bezier(.3, 1.6, .5, 1); }
+.dock-slot .pic { width: 100%; height: 100%; }
+.dock-slot.is-hint { animation: dock-hint .5s ease-in-out 2; }
+@keyframes dock-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dock-say { from { transform: scale(.85); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes dock-wobble {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-12deg) translateX(-4px); }
+  40% { transform: rotate(10deg) translateX(4px); }
+  60% { transform: rotate(-7deg); }
+  80% { transform: rotate(5deg); }
+}
+@keyframes dock-plop { from { transform: translateY(-14px) scale(.6); } to { transform: none; } }
+@keyframes dock-hint { 50% { transform: scale(1.18); } }
+
+/* in port with a mission the bottom-left note would sit on the dock: keep it above */
+.hud:has(.dock) .note { bottom: calc(var(--safe-b) + 190px); }
+
+/* ---------- passenger wish under the task chip */
+.wish {
+  position: absolute;
+  top: calc(var(--safe-t) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  animation: wish-in .4s cubic-bezier(.3, 1.5, .5, 1);
+}
+.wish-face .pic, .wish-face .portrait { width: 44px; height: 44px; display: block; }
+.wish-goal { position: relative; width: 48px; height: 48px; flex: none; }
+.wish-ring { position: absolute; inset: 0; width: 48px; height: 48px; }
+.wish-ring circle:last-child { transition: stroke-dasharray .2s linear; }
+.wish-icon { position: absolute; inset: 9px; width: 30px; height: 30px; }
+.wish.is-met .wish-icon { animation: wish-star .6s cubic-bezier(.3, 1.6, .5, 1); }
+.wish .wish-gentle { --medal: 48px; }
+@keyframes wish-in { from { transform: translate(-50%, -20px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes wish-star { from { transform: scale(.2) rotate(-90deg); } to { transform: none; } }
+
+/* ---------- sticker toast: a new sticker pops in the upper middle, never blocks */
+.toast {
+  position: absolute;
+  top: calc(var(--safe-t) + 70px);
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 8px;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 22px;
+  box-shadow: var(--panel-shadow);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: toast-in 3.2s ease-in-out forwards;
+}
+.toast-art {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  background: var(--sand);
+  border: var(--outline);
+  border-radius: 18px;
+  transform: rotate(-5deg);
+}
+.toast-art .pic, .toast-art .ui-icon { width: 64px; height: 64px; }
+.toast-text { font-size: 20px; font-weight: 900; line-height: 1.15; }
+.toast-text b { display: inline-flex; align-items: center; gap: 2px; }
+.toast-shell { width: 26px; height: 26px; }
+@keyframes toast-in {
+  0% { transform: translate(-50%, -24px) scale(.6); opacity: 0; }
+  10% { transform: translate(-50%, 0) scale(1.06); opacity: 1; }
+  16%, 86% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -16px) scale(.9); opacity: 0; }
+}
+
+/* ---------- sticker album */
+.mission-dialog.album-dialog { width: min(760px, calc(100% - 20px)); }
+.album-pages { display: grid; gap: 12px; }
+.album-page {
+  padding: 8px 12px 12px;
+  background: var(--lagoon-soft);
+  border: var(--outline);
+  border-radius: 18px;
+}
+.album-page:nth-child(2) { background: #f6ecd2; }
+.album-page:nth-child(3) { background: #e3eefb; }
+.album-page h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 18px; font-weight: 900; }
+.album-page h3 .ui-icon { width: 32px; height: 32px; }
+.album-page h3 b { margin-left: auto; font-size: 16px; opacity: .75; }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.album-sticker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: var(--outline);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.album-sticker:nth-child(odd) { transform: rotate(-2deg); }
+.album-sticker:nth-child(even) { transform: rotate(2deg); }
+.album-art { display: grid; place-items: center; width: 84%; height: 84%; }
+.album-art .pic, .album-art .portrait { width: 100%; height: 100%; }
+.album-sticker.is-locked { background: #e9e2d2; border-style: dashed; box-shadow: none; }
+.album-sticker.is-locked .album-art { filter: brightness(0) opacity(.28); }
+.album-sticker.is-locked .portrait { background: none; border-color: transparent; }
+.album-lock { position: absolute; right: -6px; bottom: -6px; width: 28px; height: 28px; }
+.album-lock .ui-icon { width: 28px; height: 28px; }
+
+/* ---------- celebration: the passenger's bonus star */
+.cel-bonus { display: inline-flex; align-items: center; gap: 4px; }
+.cel-bonus .ui-icon { width: 30px; height: 30px; }
+
+/* ---------- small screens */
+@media (max-width: 600px) {
+  /* portrait: the pier spans the width above the bottom-right button */
+  .dock { right: var(--safe-r); max-width: none; bottom: calc(var(--safe-b) + var(--primary) + 22px); }
+  .dock-panel { width: 100%; flex-direction: column-reverse; align-items: center; gap: 8px; padding: 10px; }
+  .dock-boxes { flex-wrap: wrap; justify-content: center; }
+  .hud .dock-box, .dock-box { width: 62px; height: 62px; }
+  .dock-bubble { font-size: 17px; }
+  .hud:has(.dock) .note { bottom: calc(var(--safe-b) + var(--primary) + 250px); }
+  .wish { top: calc(var(--safe-t) + var(--medal) + 80px); }
+  .toast { top: calc(var(--safe-t) + var(--medal) + 150px); }
+}
+@media (max-height: 430px) {
+  .dock-face { width: 48px; height: 48px; }
+  .dock-bubble { font-size: 16px; margin-bottom: 8px; }
+  .hud .dock-box, .dock-box { width: 58px; height: 58px; }
+  .dock-boat { width: 150px; height: 84px; }
+  .dock-hull { width: 150px; height: 56px; }
+  .dock-slots { bottom: 34px; }
+  .dock-slot { width: 36px; height: 36px; }
+  .wish { top: calc(var(--safe-t) + 64px); }
+  .toast-art { width: 58px; height: 58px; }
+  .toast-art .pic, .toast-art .ui-icon { width: 48px; height: 48px; }
+  .hud:has(.wish) .toast { top: calc(var(--safe-t) + 126px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock, .dock-say, .wish, .dock-box.is-wobble, .dock-slot.is-full, .dock-slot.is-hint { animation: none; }
+  .toast { animation-duration: .01s; animation-fill-mode: none; }
+}

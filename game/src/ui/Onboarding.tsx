@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { Lang } from '../content/types';
 import { useGame } from '../state/store';
-import { Portrait } from './icons';
-import { UiIcon } from './UiIcon';
+import { Medal, PrimaryButton } from './kit';
+import { Say, Speaker } from './dialogKit';
 
 /** First-launch greeting: Алем wakes Captain Дәулет up to start sailing. */
 export function Onboarding() {
@@ -13,17 +13,18 @@ export function Onboarding() {
   const other: Lang = lang === 'kk' ? 'ru' : 'kk';
 
   return (
-    <div className="modal">
-      <div className="offer onboarding">
-        <button className="small-btn ob-lang" onClick={() => setLang(other)}>
-          {other === 'kk' ? 'ҚАЗ' : 'РУС'}
-        </button>
-        <Portrait id="alem" className="giver-big" />
-        <h2>{t('wakeUpTitle')}</h2>
-        <div className="bubble"><p>{t('wakeUpText')}</p></div>
-        <button className="big yes" onClick={completeOnboarding}>
-          <UiIcon name="sail" /> {t('wakeUpBtn')}
-        </button>
+    <div className="modal dlg-modal">
+      <div className="dlg-card dlg-onboard" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+        <Speaker id="alem" />
+        <section className="dlg-panel">
+          <Medal small className="dlg-corner" face={<span className="lang-face">{other === 'kk' ? 'ҚАЗ' : 'РУС'}</span>}
+            label={t('langName', { lng: other })} onClick={() => setLang(other)} />
+          <h2 id="ob-title" className="dlg-title">{t('wakeUpTitle')}</h2>
+          <Say>{t('wakeUpText')}</Say>
+          <div className="dlg-foot dlg-foot-end">
+            <PrimaryButton icon="sail" label={t('wakeUpBtn')} caption={t('wakeUpBtn')} onClick={completeOnboarding} autoFocus />
+          </div>
+        </section>
       </div>
     </div>
   );

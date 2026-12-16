@@ -127,7 +127,30 @@ export interface IslandDef {
   flora?: 'leafy' | 'pine' | 'palm' | 'mixed';
   terrain?: 'volcanic';
   port?: PortDef;
+  /**
+   * Island outline as overlapping ellipses, metres relative to the island centre (x east, z south).
+   * `rot` turns the ellipse (radians), `h` scales its height (1 = `height`), `cut: true` carves
+   * water out (a bay). Without lobes the island is one circle of `radius`, which stays the
+   * bounding size used by zones, the map and tapping.
+   */
+  lobes?: IslandLobe[];
+  /** Painted vegetable beds on flat grass (carrot island). */
+  beds?: boolean;
+  /** One big landmark visible from across the zone; `x`/`z` relative to the island centre. */
+  landmark?: { kind: LandmarkKind; x: number; z: number; rot?: number };
+  /**
+   * Camera while moored here: it looks from the sea (the pier direction, turned by `yaw` degrees
+   * towards the mooring side), `dist`/`height` metres away, aiming `pull` of the way from the boat
+   * to the landmark. Every port has a sensible default.
+   */
+  dockCamera?: { yaw?: number; dist?: number; height?: number; pull?: number; lookUp?: number };
 }
+
+export interface IslandLobe { x: number; z: number; rx: number; rz: number; rot?: number; h?: number; cut?: boolean }
+
+export type LandmarkKind =
+  | 'flag' | 'carrot_mill' | 'banana_palms' | 'bamboo_grove' | 'turtle_rock'
+  | 'lighthouse' | 'smokehouse' | 'volcano' | 'clock_tower';
 
 /* ---------------------------------------------------------------- missions */
 

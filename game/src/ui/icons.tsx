@@ -1,17 +1,15 @@
 /** Simple bright pictures for task cards: a 4-year-old reads the picture, not the text. */
 import type { ReactNode } from 'react';
 import { portraitOf } from '../content';
+import { IconSvg } from './UiIcon';
 
 const box = (children: ReactNode, label?: string) => (
   <svg viewBox="0 0 64 64" className="pic" role="img" aria-label={label}>{children}</svg>
 );
 
-export const Shell = ({ className = 'icon' }: { className?: string }) => (
-  <svg viewBox="0 0 40 40" className={className}><path d="M20 4 C9 10 4 20 6 30 L20 36 L34 30 C36 20 31 10 20 4Z" fill="#ffb3a1" stroke="#c45b4a" strokeWidth="2.5"/><path d="M20 6 V34 M13 10 L11 31 M27 10 L29 31" stroke="#c45b4a" strokeWidth="2" fill="none"/></svg>
-);
-export const Star = ({ className = 'icon' }: { className?: string }) => (
-  <svg viewBox="0 0 40 40" className={className}><path d="M20 3 L25 15 L38 15.5 L28 24 L31.5 37 L20 29.5 L8.5 37 L12 24 L2 15.5 L15 15 Z" fill="#ffd23f" stroke="#c9901a" strokeWidth="2.5" strokeLinejoin="round"/></svg>
-);
+/** Shell and star counters use the same outlined glyphs as the rest of the interface. */
+export const Shell = ({ className = 'icon' }: { className?: string }) => <IconSvg name="shell" className={className} />;
+export const Star = ({ className = 'icon' }: { className?: string }) => <IconSvg name="star" className={className} />;
 
 const PARCEL: Record<string, string> = { red: '#e2483a', blue: '#3b7be0', yellow: '#ffc93d', green: '#4cb050', orange: '#ff8a2a', purple: '#9a5bd6', pink: '#ff8fb8', white: '#f4f4f4' };
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BOATS, levelFor } from '../content';
 import { useGame } from '../state/store';
-import { Portrait, Shell, Star } from './icons';
+import { Shell, Star } from './icons';
+import { Medal, YesPill } from './kit';
+import { Say, Speaker } from './dialogKit';
 import { UiIcon } from './UiIcon';
 
 const HOLD_MS = 2000;
@@ -56,11 +58,11 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
   const level = levelFor(stars);
 
   return (
-    <div className="modal" onClick={onClose}>
-      <div className="parents-card" onClick={(e) => e.stopPropagation()}>
+    <div className="modal dlg-modal" onClick={onClose}>
+      <div className="parents-card" role="dialog" aria-modal="true" aria-labelledby="pc-title" onClick={(e) => e.stopPropagation()}>
         <div className="pc-head">
-          <h2><UiIcon name="settings" /> {t('parentsTitle')}</h2>
-          <button className="small-btn" onClick={onClose} aria-label={t('close')}><UiIcon name="close" /></button>
+          <h2 id="pc-title"><UiIcon name="lock" /> {t('parentsTitle')}</h2>
+          <Medal small icon="back" label={t('close')} onClick={onClose} />
         </div>
 
         {!unlocked ? (
@@ -142,12 +144,16 @@ export function RestReminder({ open, onDismiss }: { open: boolean; onDismiss: ()
   const { t } = useTranslation();
   if (!open) return null;
   return (
-    <div className="modal" onClick={onDismiss}>
-      <div className="offer" onClick={(e) => e.stopPropagation()}>
-        <Portrait id="alem" className="giver-big" />
-        <h2>{t('restTitle')}</h2>
-        <div className="bubble"><p>{t('restText')}</p></div>
-        <button className="big yes" onClick={onDismiss}>{t('restOk')}</button>
+    <div className="modal dlg-modal" onClick={onDismiss}>
+      <div className="dlg-card" role="dialog" aria-modal="true" aria-labelledby="rest-title" onClick={(e) => e.stopPropagation()}>
+        <Speaker id="alem" />
+        <section className="dlg-panel">
+          <h2 id="rest-title" className="dlg-title">{t('restTitle')}</h2>
+          <Say>{t('restText')}</Say>
+          <div className="dlg-foot dlg-foot-end">
+            <YesPill label={t('restOk')} onClick={onDismiss} autoFocus>{t('restOk')}</YesPill>
+          </div>
+        </section>
       </div>
     </div>
   );
