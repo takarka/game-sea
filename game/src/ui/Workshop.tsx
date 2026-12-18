@@ -52,6 +52,7 @@ export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
     workshop, openWorkshop, setWorkshopBoat, shells, boats, boat, boatColor,
     speedLevel: upgLevel, lang, buyBoat, selectBoat, paintBoat, upgradeSpeed, finishRepair,
   } = useGame();
+  const level = useCaptainLevel();
   const [tab, setTab] = useState<Tab>('boats');
   const [repair, setRepair] = useState<RepairMode>('menu');
   const [pick, setPick] = useState<BoatDef['id']>(boat);
@@ -105,7 +106,6 @@ export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
 
   if (!workshop) return null;
 
-  const level = useCaptainLevel();
   const def = BOATS.find((b) => b.id === pick)!;
   const owned = boats.includes(def.id);
   const locked = !owned && level < def.level;
