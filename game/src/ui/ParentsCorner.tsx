@@ -19,7 +19,7 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
   const { t } = useTranslation();
   const {
     lang, setLang, muted, setMuted, sessionLimitMin, setSessionLimit,
-    completed, shells, stars, boats, resetProgress,
+    completed, shells, stars, boats, resetProgress, openAll, setOpenAll,
   } = useGame();
 
   const [unlocked, setUnlocked] = useState(false);
@@ -129,6 +129,14 @@ export function ParentsCorner({ open, onClose, onReset }: { open: boolean; onClo
               <div className="pc-pills">
                 <button className={'pc-pill' + (quietStorm ? ' on' : '')} onClick={() => setQuietStorm(true)}>{t('yes')}</button>
                 <button className={'pc-pill' + (!quietStorm ? ' on' : '')} onClick={() => setQuietStorm(false)}>{t('no')}</button>
+              </div>
+            </div>
+
+            <div className="pc-row">
+              <span>{t('openAll')}</span>
+              <div className="pc-pills">
+                <button className={'pc-pill' + (openAll ? ' on' : '')} onClick={() => setOpenAll(true)}>{t('yes')}</button>
+                <button className={'pc-pill' + (!openAll ? ' on' : '')} onClick={() => setOpenAll(false)}>{t('no')}</button>
               </div>
             </div>
 

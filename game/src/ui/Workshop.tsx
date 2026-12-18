@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { playVoice, stopVoice } from '../audio/voice';
-import { BOATS, levelFor } from '../content';
+import { BOATS } from '../content';
 import type { BoatDef, Phrase } from '../content/types';
 import { BOAT_COLORS, MAX_SPEED_UPGRADE, SPEED_UPGRADE_PRICES, WORKSHOP_PHRASES, speedMultiplier } from '../content/workshop';
 import { tx } from '../i18n';
 import { setWorkshopFrame } from '../scene/workshopFrame';
-import { useGame } from '../state/store';
+import { useCaptainLevel, useGame } from '../state/store';
 import { Medal, YesPill } from './kit';
 import { NailsGame, PatchGame } from './RepairGames';
 import { Portrait } from './icons';
@@ -49,7 +49,7 @@ const Price = ({ value }: { value: number }) => <span className="ws-price">{valu
 export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
   const { t } = useTranslation();
   const {
-    workshop, openWorkshop, setWorkshopBoat, shells, stars, boats, boat, boatColor,
+    workshop, openWorkshop, setWorkshopBoat, shells, boats, boat, boatColor,
     speedLevel: upgLevel, lang, buyBoat, selectBoat, paintBoat, upgradeSpeed, finishRepair,
   } = useGame();
   const [tab, setTab] = useState<Tab>('boats');
@@ -105,7 +105,7 @@ export function Workshop({ onSwap }: { onSwap: (id: BoatDef['id']) => void }) {
 
   if (!workshop) return null;
 
-  const level = levelFor(stars);
+  const level = useCaptainLevel();
   const def = BOATS.find((b) => b.id === pick)!;
   const owned = boats.includes(def.id);
   const locked = !owned && level < def.level;

@@ -170,6 +170,7 @@ export const kk = {
   seasonAutumn: 'Күз',
   seasonWinter: 'Қыс',
   seasonSpring: 'Көктем',
+  openAll: 'Бәрі ашық: теңіздер, қайықтар, тапсырмалар, бақалшақ таусылмайды',
   quietStorm: 'Дауыл күн күркіреусіз, найзағайсыз',
   no: 'Жоқ',
   weather_cloudy: 'Бұлтты, жел соғып тұр',

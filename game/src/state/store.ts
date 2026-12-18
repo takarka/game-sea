@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BoatId, KidColor, Lang, MissionStep } from '../content/types';
-import { island, mission, levelFor, boat as boatDef } from '../content';
+import { island, mission, levelFor, boat as boatDef, MAX_LEVEL } from '../content';
 import { MAX_SPEED_UPGRADE, SPEED_UPGRADE_PRICES } from '../content/workshop';
 import { FISH_DELIVERY_PORT, FISH_DELIVERY_SHELLS, FISHING_LEVEL, FISHING_PORT } from '../content/fishing';
 import { MOTOR_FUEL_CAPACITY, REFUEL_PRICE } from '../content/fuel';
@@ -31,6 +31,7 @@ export function migrateSave(old: unknown, version: number): SaveData {
     boatColor: data.boatColor ?? null,
     speedLevel: Number.isFinite(data.speedLevel) ? data.speedLevel : 0,
     onboarded: data.onboarded ?? true,
+    openAll: data.openAll ?? false,
     sessionLimitMin: data.sessionLimitMin ?? 0,
     fishAboard: version < 5 ? false : (data.fishAboard ?? false),
     motorFuel: version < 6 || !Number.isFinite(data.motorFuel) ? MOTOR_FUEL_CAPACITY : data.motorFuel,
@@ -46,6 +47,8 @@ export interface SaveData {
   lang: Lang;
   muted: boolean;
   onboarded: boolean;
+  /** Parents Corner: every sea, boat and task is open and shells never run out. */
+  openAll: boolean;
   sessionLimitMin: 0 | 10 | 15;
   boat: BoatId;
   boats: BoatId[];
@@ -88,6 +91,7 @@ interface Session {
 interface Store extends SaveData, Session {
   setLang: (l: Lang) => void;
   setMuted: (m: boolean) => void;
+  setOpenAll: (on: boolean) => void;
   setDocked: (id: string | null) => void;
   setLoaded: () => void;
   addReward: (shells: number, stars: number) => void;
@@ -126,6 +130,9 @@ interface Store extends SaveData, Session {
   setGentle: (on: boolean) => void;
 }
 
+/** Shells given when "open everything" is switched on (they are never spent while it is on). */
+const OPEN_ALL_SHELLS = 9999;
+
 let noteKey = 0;
 let toastKey = 0;
 
@@ -135,6 +142,7 @@ export const useGame = create<Store>()(
       lang: navigator.language?.startsWith('ru') ? 'ru' : 'kk',
       muted: false,
       onboarded: false,
+      openAll: false,
       sessionLimitMin: 0,
       boat: 'rowboat',
       boats: ['rowboat'],
@@ -159,6 +167,7 @@ export const useGame = create<Store>()(
       workshopBoat: null,
       setLang: (lang) => set({ lang }),
       setMuted: (muted) => set({ muted }),
+      setOpenAll: (openAll) => set((s) => ({ openAll, shells: openAll ? Math.max(s.shells, OPEN_ALL_SHELLS) : s.shells })),
       setDocked: (dockedAt) => {
         set({ dockedAt, offer: null, workshop: false, workshopBoat: null });
         if (dockedAt) {
@@ -170,7 +179,7 @@ export const useGame = create<Store>()(
       addReward: (shells, stars) => set((s) => ({ shells: s.shells + shells, stars: s.stars + stars })),
       keepFish: () => {
         const { fishAboard, dockedAt, stars } = get();
-        if (fishAboard || dockedAt !== FISHING_PORT || levelFor(stars) < FISHING_LEVEL) return false;
+        if (fishAboard || dockedAt !== FISHING_PORT || (get().openAll ? MAX_LEVEL : levelFor(stars)) < FISHING_LEVEL) return false;
         set({ fishAboard: true });
         return true;
       },
@@ -182,9 +191,9 @@ export const useGame = create<Store>()(
       },
       consumeMotorFuel: (units) => set((s) => ({ motorFuel: Math.max(0, s.motorFuel - units) })),
       refuelMotorboat: () => {
-        const { dockedAt, boat, motorFuel, shells } = get();
-        if (!dockedAt || !island(dockedAt).port?.hasShop || boat !== 'motorboat' || motorFuel >= MOTOR_FUEL_CAPACITY || shells < REFUEL_PRICE) return false;
-        set({ shells: shells - REFUEL_PRICE, motorFuel: MOTOR_FUEL_CAPACITY });
+        const { dockedAt, boat, motorFuel, shells, openAll } = get();
+        if (!dockedAt || !island(dockedAt).port?.hasShop || boat !== 'motorboat' || motorFuel >= MOTOR_FUEL_CAPACITY || (!openAll && shells < REFUEL_PRICE)) return false;
+        set({ shells: openAll ? shells : shells - REFUEL_PRICE, motorFuel: MOTOR_FUEL_CAPACITY });
         return true;
       },
       showOffer: (offer) => set({ offer }),
@@ -266,9 +275,9 @@ export const useGame = create<Store>()(
       buyBoat: (id) => {
         const s = get(), def = boatDef(id);
         if (s.boats.includes(id)) return 'owned';
-        if (levelFor(s.stars) < def.level) return 'level';
-        if (s.shells < def.price) return 'shells';
-        set({ shells: s.shells - def.price, boats: [...s.boats, id], boat: id });
+        if (!s.openAll && levelFor(s.stars) < def.level) return 'level';
+        if (!s.openAll && s.shells < def.price) return 'shells';
+        set({ shells: s.openAll ? s.shells : s.shells - def.price, boats: [...s.boats, id], boat: id });
         return 'ok';
       },
       selectBoat: (id) => { if (get().boats.includes(id)) set({ boat: id }); },
@@ -277,8 +286,8 @@ export const useGame = create<Store>()(
         const s = get();
         if (s.speedLevel >= MAX_SPEED_UPGRADE) return 'max';
         const price = SPEED_UPGRADE_PRICES[s.speedLevel];
-        if (s.shells < price) return 'shells';
-        set({ shells: s.shells - price, speedLevel: s.speedLevel + 1 });
+        if (!s.openAll && s.shells < price) return 'shells';
+        set({ shells: s.openAll ? s.shells : s.shells - price, speedLevel: s.speedLevel + 1 });
         return 'ok';
       },
       finishRepair: (reward = 2) => set((s) => ({ shells: s.shells + reward })),
@@ -311,7 +320,7 @@ export const useGame = create<Store>()(
       name: 'kapitan-daulet-save',
       version: SAVE_VERSION,
       partialize: (s): SaveData => ({
-        lang: s.lang, muted: s.muted, onboarded: s.onboarded, sessionLimitMin: s.sessionLimitMin,
+        lang: s.lang, muted: s.muted, onboarded: s.onboarded, openAll: s.openAll, sessionLimitMin: s.sessionLimitMin,
         boat: s.boat, boats: s.boats,
         boatColor: s.boatColor, speedLevel: s.speedLevel,
         shells: s.shells, stars: s.stars, completed: s.completed, active: s.active, fishAboard: s.fishAboard, motorFuel: s.motorFuel,
@@ -323,3 +332,6 @@ export const useGame = create<Store>()(
     },
   ),
 );
+
+/** Captain level the game acts on: the real one, or the top one while "open everything" is on. */
+export const useCaptainLevel = (): number => useGame((s) => (s.openAll ? MAX_LEVEL : levelFor(s.stars)));

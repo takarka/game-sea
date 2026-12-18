@@ -147,6 +147,7 @@ export class Game {
   private wake = 0;
   private callbacks: GameCallbacks;
   private captainLevel = 1;
+  private unlockAll = false;
   private motorFuel = MOTOR_FUEL_CAPACITY;
   private motorTravel = 0;
   private lighthouse = createLighthouse();
@@ -179,7 +180,7 @@ export class Game {
     this.world = {
       ground: this.ground,
       obstacles: [...this.layouts.flatMap((l) => l.obstacles), ...floeObstacles(floes)],
-      sailingZones: ZONES.filter((zone) => canSailInZone(zone, boatId, this.captainLevel)),
+      sailingZones: ZONES.filter((zone) => canSailInZone(zone, boatId, this.captainLevel, this.unlockAll)),
     };
 
     const lighthouseIsland = island('lighthouse');
@@ -355,9 +356,14 @@ export class Game {
     this.speedLevel = level;
   }
 
+  setUnlockAll(on: boolean) {
+    this.unlockAll = on;
+    this.setCaptainLevel(this.captainLevel);
+  }
+
   setCaptainLevel(level: number) {
     this.captainLevel = level;
-    this.world.sailingZones = ZONES.filter((zone) => canSailInZone(zone, this.boatId, level));
+    this.world.sailingZones = ZONES.filter((zone) => canSailInZone(zone, this.boatId, level, this.unlockAll));
     this.pickups?.setZones(this.world.sailingZones);
   }
 

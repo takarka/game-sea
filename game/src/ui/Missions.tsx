@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { playVoice, stopVoice } from '../audio/voice';
-import { island, mission, missionsAt, levelFor, resident } from '../content';
+import { island, mission, missionsAt, resident } from '../content';
 import { tx } from '../i18n';
 import { useNav } from '../state/nav';
-import { useGame } from '../state/store';
+import { useCaptainLevel, useGame } from '../state/store';
 import { CardPic, Portrait, Shell, Star } from './icons';
 import { UiIcon } from './UiIcon';
 import { GameDialog } from './GameDialog';
@@ -22,8 +22,9 @@ function CardRow({ card }: { card: string[] }) {
  */
 export function TaskBoardDialog({ island, onClose }: { island: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const { stars, completed, lang, showOffer } = useGame();
-  const list = missionsAt(island, levelFor(stars), completed);
+  const { completed, lang, showOffer } = useGame();
+  const captainLevel = useCaptainLevel();
+  const list = missionsAt(island, captainLevel, completed);
   return (
     <GameDialog titleId="board-title" onDismiss={onClose}>
       <div className="board-head">

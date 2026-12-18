@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { soundscape } from '../audio/soundscape';
 import { stopVoice } from '../audio/voice';
-import { useGame } from '../state/store';
-import { LEVELS, canSailInZone, island, levelFor, mission, missionsAt, zone } from '../content';
+import { useCaptainLevel, useGame } from '../state/store';
+import { LEVELS, canSailInZone, island, mission, missionsAt, zone } from '../content';
 import { currentTarget } from '../engine/missions';
 import { FISH_DELIVERY_PORT, FISHING_LEVEL, FISHING_PORT } from '../content/fishing';
 import { tx } from '../i18n';
@@ -55,7 +55,8 @@ export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, on
     return () => clearTimeout(id);
   }, [sessionLimitMin]);
   const port = dockedAt ? island(dockedAt).port : null;
-  const level = levelFor(stars);
+  const level = useCaptainLevel();
+  const openAll = useGame((s) => s.openAll);
   const next = LEVELS.find((l) => l.stars > stars);
   const levelFloor = LEVELS.find((l) => l.level === level)?.stars ?? 0;
   const starProgress = next ? (stars - levelFloor) / (next.stars - levelFloor) : 1;
@@ -64,7 +65,7 @@ export function Hud({ onLeave, onSailToPort, onSetDestination, getWorldState, on
     : `${t('stars')}: ${stars}`;
   // where the main port button sails: the active task's next port, else the fish delivery port
   const reachable = (id: string | undefined) => !!id && id !== dockedAt && !!island(id).port
-    && canSailInZone(zone(island(id).zone), boat, level);
+    && canSailInZone(zone(island(id).zone), boat, level, openAll);
   const missionPort = active ? currentTarget(mission(active.id), active)?.island : undefined;
   const sailTarget = reachable(missionPort) ? missionPort
     : fishAboard && reachable(FISH_DELIVERY_PORT) ? FISH_DELIVERY_PORT : undefined;

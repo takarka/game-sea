@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ISLANDS, ZONES, canSailInZone, island, levelFor, mission } from '../content';
+import { ISLANDS, ZONES, canSailInZone, island, mission } from '../content';
 import type { IslandDef, ZoneDef } from '../content/types';
 import { currentTarget } from '../engine/missions';
 import { islandExtent } from '../engine/terrain';
 import { tx } from '../i18n';
-import { useGame } from '../state/store';
+import { useCaptainLevel, useGame } from '../state/store';
 import { Portrait } from './icons';
 import { Medal, PrimaryButton } from './kit';
 import { LandmarkGlyph } from './mapArt';
@@ -136,13 +136,14 @@ export function WorldMap({
   onSailToPort: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const { lang, boat, stars, active, dockedAt } = useGame();
+  const { lang, boat, active, dockedAt } = useGame();
   const svgRef = useRef<SVGSVGElement>(null);
   const [world, setWorld] = useState<MapWorldState>(getWorldState);
   const [tap, setTap] = useState<{ x: number; z: number; key: number } | null>(null);
   const [shake, setShake] = useState<{ id: string; key: number } | null>(null);
-  const level = levelFor(stars);
-  const openZones = useMemo(() => ZONES.filter((z) => canSailInZone(z, boat, level)), [boat, level]);
+  const level = useCaptainLevel();
+  const openAll = useGame((s) => s.openAll);
+  const openZones = useMemo(() => ZONES.filter((z) => canSailInZone(z, boat, level, openAll)), [boat, level, openAll]);
   const fit = useMemo(() => fitBounds(openZones), [openZones]);
   const { k, view, w, h } = useFit(svgRef, open, fit);
   const u = 1 / k; // metres per screen px

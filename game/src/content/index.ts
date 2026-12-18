@@ -29,8 +29,12 @@ export const portIslands = (): IslandDef[] => ISLANDS.filter((i) => i.port);
 /** Captain level for a number of stars (GDD §8). */
 export const levelFor = (stars: number): number => LEVELS.filter((l) => stars >= l.stars).reduce((m, l) => Math.max(m, l.level), 1);
 
-export const canSailInZone = (destination: ZoneDef, boatId: BoatId, level: number): boolean =>
-  level >= destination.minLevel && boat(boatId).level >= boat(destination.minBoat).level;
+/** `unlockAll` = the "open everything" mode from the Parents Corner: every sea is open for every boat. */
+export const canSailInZone = (destination: ZoneDef, boatId: BoatId, level: number, unlockAll = false): boolean =>
+  unlockAll || (level >= destination.minLevel && boat(boatId).level >= boat(destination.minBoat).level);
+
+/** Highest captain level: what "open everything" acts as. */
+export const MAX_LEVEL = LEVELS.reduce((m, l) => Math.max(m, l.level), 1);
 
 /** Task cards on the board of a port: right zone and level, not done yet (unless repeatable). */
 export const missionsAt = (islandId: string, level: number, completed: Record<string, number>): MissionDef[] =>

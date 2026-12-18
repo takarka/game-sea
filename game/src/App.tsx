@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { soundscape } from './audio/soundscape';
 import { Game, QUALITY } from './engine/game';
 import { paintHex } from './content/workshop';
-import { levelFor } from './content';
 import { FUEL_EMPTY_LINE } from './content/fuel';
 import { playVoice } from './audio/voice';
 import { LIGHTHOUSE_MISSION_ID } from './content/missions/greenIslands';
@@ -12,7 +11,7 @@ import { GameView } from './scene/GameView';
 import { WorkshopView } from './scene/WorkshopView';
 import { Hud } from './ui/Hud';
 import { UiIcon } from './ui/UiIcon';
-import { useGame } from './state/store';
+import { useCaptainLevel, useGame } from './state/store';
 import { useSky } from './state/sky';
 
 const lowEnd = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
@@ -24,7 +23,8 @@ export default function App() {
   const boat = useGame((s) => s.boat);
   const boatColor = useGame((s) => s.boatColor);
   const speedLevel = useGame((s) => s.speedLevel);
-  const captainLevel = useGame((s) => levelFor(s.stars));
+  const captainLevel = useCaptainLevel();
+  const openAll = useGame((s) => s.openAll);
   const lighthouseLit = useGame((s) => Boolean(s.completed[LIGHTHOUSE_MISSION_ID]));
   const workshop = useGame((s) => s.workshop);
   const workshopBoat = useGame((s) => s.workshopBoat);
@@ -68,6 +68,7 @@ export default function App() {
   // sync boat paint & speed upgrades into the 3D sea world
   useEffect(() => { game.setBoatColor(paintHex(boatColor)); }, [game, boatColor]);
   useEffect(() => { game.setSpeedLevel(speedLevel); }, [game, speedLevel]);
+  useEffect(() => { game.setUnlockAll(openAll); }, [game, openAll]);
   useEffect(() => { game.setCaptainLevel(captainLevel); }, [game, captainLevel]);
   useEffect(() => { game.setLighthouseLit(lighthouseLit); }, [game, lighthouseLit]);
   // stage 7: "gently" mode for a passenger who asked to sail quietly

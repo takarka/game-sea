@@ -172,6 +172,7 @@ export const ru: Record<keyof typeof kk, string> = {
   seasonAutumn: 'Осень',
   seasonWinter: 'Зима',
   seasonSpring: 'Весна',
+  openAll: 'Всё открыто: моря, лодки, задания, ракушки не кончаются',
   quietStorm: 'Шторм без грома и молний',
   no: 'Нет',
   weather_cloudy: 'Облачно, дует ветер',
